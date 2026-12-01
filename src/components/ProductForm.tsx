@@ -160,12 +160,6 @@ export default function ProductForm({
 
   const handleWeightUnitChange = (nextUnit: WeightUnit) => {
     if (nextUnit === weightUnit) return;
-    const currentVal = parseFloat(weightStr);
-    if (!isNaN(currentVal) && currentVal > 0) {
-      const currentKg = toKilograms(currentVal, weightUnit);
-      const converted = fromKilograms(currentKg, nextUnit);
-      setWeightStr(String(converted));
-    }
     setWeightUnit(nextUnit);
     if (errors.weight) {
       const newErrors = { ...errors };
@@ -229,7 +223,6 @@ export default function ProductForm({
       } else {
         const isNumeric = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmed);
         const parsed = isNumeric ? parseFloat(trimmed) : NaN;
-        const kg = !isNaN(parsed) ? toKilograms(parsed, weightUnit) : NaN;
         if (!trimmed || !isNumeric || isNaN(parsed)) {
           newErrors.weight = isVi
             ? `Vui lòng nhập số khối lượng hợp lệ (${WEIGHT_UNITS[weightUnit].shortLabel}).`
@@ -238,11 +231,8 @@ export default function ProductForm({
           newErrors.weight = isVi
             ? "Khối lượng phải lớn hơn 0."
             : "Weight must be greater than 0.";
-        } else if (kg > MAX_PARCEL_WEIGHT_KG) {
-          newErrors.weight = isVi
-            ? `Khối lượng tối đa mỗi kiện là ${MAX_PARCEL_WEIGHT_KG} kg.`
-            : `Max single parcel weight is ${MAX_PARCEL_WEIGHT_KG} kg.`;
         } else {
+          // Max parcel weight (50 kg) is validated on form submit after unit selection is finalized
           delete newErrors.weight;
         }
       }
