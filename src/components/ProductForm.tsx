@@ -832,7 +832,7 @@ export default function ProductForm({
               )}
             </div>
 
-            {/* Shipping Weight with selectable units (g, kg, oz, lb) */}
+            {/* Shipping Weight with selectable units (g, kg, ml, oz, lb) */}
             <div className="sm:col-span-5 flex flex-col gap-2">
               <label htmlFor="weight" className="text-xs font-bold text-ink flex items-center justify-between gap-2">
                 <span>
@@ -875,7 +875,7 @@ export default function ProductForm({
                   value={weightUnit}
                   onChange={(e) => handleWeightUnitChange(e.target.value as WeightUnit)}
                   disabled={isPending}
-                  className="input-primary w-[124px] shrink-0 px-2.5 text-xs font-semibold min-h-[46px] rounded-xl cursor-pointer"
+                  className="input-primary w-[136px] shrink-0 px-2.5 text-xs font-semibold min-h-[46px] rounded-xl cursor-pointer"
                 >
                   {WEIGHT_UNIT_ORDER.map((unitKey) => {
                     const cfg = WEIGHT_UNITS[unitKey];

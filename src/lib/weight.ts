@@ -1,4 +1,4 @@
-export type WeightUnit = "g" | "kg" | "oz" | "lb";
+export type WeightUnit = "g" | "kg" | "ml" | "oz" | "lb";
 
 export interface WeightUnitConfig {
   unit: WeightUnit;
@@ -34,6 +34,16 @@ export const WEIGHT_UNITS: Record<WeightUnit, WeightUnitConfig> = {
     placeholder: "0.5",
     presets: [0.25, 0.5, 1, 2],
   },
+  ml: {
+    unit: "ml",
+    shortLabel: "ml",
+    labelEn: "Milliliters (ml)",
+    labelVi: "Mililít (ml)",
+    toKgFactor: 0.001,
+    maxDecimals: 1,
+    placeholder: "150",
+    presets: [100, 150, 250, 500],
+  },
   oz: {
     unit: "oz",
     shortLabel: "oz",
@@ -56,7 +66,7 @@ export const WEIGHT_UNITS: Record<WeightUnit, WeightUnitConfig> = {
   },
 };
 
-export const WEIGHT_UNIT_ORDER: WeightUnit[] = ["g", "kg", "oz", "lb"];
+export const WEIGHT_UNIT_ORDER: WeightUnit[] = ["g", "kg", "ml", "oz", "lb"];
 
 export function toKilograms(value: number, unit: WeightUnit): number {
   const kg = value * WEIGHT_UNITS[unit].toKgFactor;
