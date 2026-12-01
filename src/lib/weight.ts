@@ -108,6 +108,31 @@ export function formatKg(kg: number): string {
   return String(Number(kg.toFixed(3)));
 }
 
+export function normalizeWeightUnit(unit?: string | null): WeightUnit {
+  if (unit && unit in WEIGHT_UNITS) {
+    return unit as WeightUnit;
+  }
+  return "kg";
+}
+
+export function formatProductWeight(weightKg: number, weightUnit?: string | null): string {
+  const unit = normalizeWeightUnit(weightUnit);
+  const value = fromKilograms(weightKg > 0 ? weightKg : 0.5, unit);
+  return `${value} ${WEIGHT_UNITS[unit].shortLabel}`;
+}
+
+export const VND_TO_USD_RATE = 25000;
+
+export function formatProductBasePrice(
+  basePriceVND: number,
+  priceCurrency?: string | null
+): string {
+  if (priceCurrency === "VND") {
+    return `${Math.round(basePriceVND).toLocaleString()} VND`;
+  }
+  return `$${(basePriceVND / VND_TO_USD_RATE).toFixed(2)} USD`;
+}
+
 export type WeightParseResult =
   | {
       valid: true;

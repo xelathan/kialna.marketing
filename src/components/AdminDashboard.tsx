@@ -15,6 +15,7 @@ import {
 } from "@/app/actions/admin";
 import RoleSwitcher from "./RoleSwitcher";
 import KialnaLogo from "./KialnaLogo";
+import { formatProductBasePrice, formatProductWeight } from "@/lib/weight";
 import LanguageToggle, {
   usePortalLanguage,
   translateOrderStatus,
@@ -1382,7 +1383,7 @@ export default function AdminDashboard({
                           <div className="text-[11px] text-text-secondary mt-0.5 truncate">
                             {isVi ? "Người bán:" : "Seller:"}{" "}
                             <strong className="text-ink">{p.seller?.name || "VN Seller"}</strong> •{" "}
-                            <span>{unitWeight} kg</span>
+                            <span>{formatProductWeight(unitWeight, p.weightUnit)}</span>
                           </div>
                         </div>
                       </div>
@@ -1393,7 +1394,9 @@ export default function AdminDashboard({
                           <span className="text-text-secondary">
                             {isVi ? "Giá gốc người bán:" : "Seller Base Price:"}
                           </span>
-                          <span className="font-bold text-ink">{p.basePrice.toLocaleString()} VND</span>
+                          <span className="font-bold text-ink">
+                            {formatProductBasePrice(p.basePrice, p.priceCurrency)}
+                          </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-amber-700 font-semibold">

@@ -47,6 +47,8 @@ const MIGRATION_STATEMENTS = [
   `ALTER TABLE "User" ADD COLUMN "vietQrImage" TEXT`,
   `ALTER TABLE "Product" ADD COLUMN "serviceFee" REAL NOT NULL DEFAULT 0`,
   `ALTER TABLE "Product" ADD COLUMN "weight" REAL NOT NULL DEFAULT 0.5`,
+  `ALTER TABLE "Product" ADD COLUMN "weightUnit" TEXT NOT NULL DEFAULT 'kg'`,
+  `ALTER TABLE "Product" ADD COLUMN "priceCurrency" TEXT NOT NULL DEFAULT 'USD'`,
   `ALTER TABLE "Order" ADD COLUMN "payoutStatus" TEXT NOT NULL DEFAULT 'unpaid'`,
   `ALTER TABLE "Order" ADD COLUMN "payoutMethod" TEXT`,
   `ALTER TABLE "Order" ADD COLUMN "payoutRef" TEXT`,

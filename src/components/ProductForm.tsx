@@ -26,6 +26,7 @@ import {
   toKilograms,
   fromKilograms,
   formatKg,
+  normalizeWeightUnit,
   parseWeightInput,
   type WeightUnit,
 } from "@/lib/weight";
@@ -37,7 +38,9 @@ interface ProductFormProps {
     description: string | null;
     category: string;
     basePrice: number;
+    priceCurrency?: string | null;
     weight?: number;
+    weightUnit?: string | null;
     inventory: number;
     images: string; // JSON array string
     status: string;
@@ -74,19 +77,25 @@ export default function ProductForm({
   const VND_TO_USD_RATE = 25000;
 
   // Form State
+  const initialCurrency: "USD" | "VND" =
+    initialProduct?.priceCurrency === "VND" ? "VND" : "USD";
+  const initialWeightUnit: WeightUnit = normalizeWeightUnit(initialProduct?.weightUnit);
+
   const [name, setName] = useState(initialProduct?.name || "");
   const [description, setDescription] = useState(initialProduct?.description || "");
   const [category, setCategory] = useState(initialProduct?.category || "Crafts & Decor");
-  const [priceCurrency, setPriceCurrency] = useState<"USD" | "VND">("USD");
+  const [priceCurrency, setPriceCurrency] = useState<"USD" | "VND">(initialCurrency);
   const [basePriceStr, setBasePriceStr] = useState(
     initialProduct
-      ? String(Number((initialProduct.basePrice / VND_TO_USD_RATE).toFixed(2)))
+      ? initialCurrency === "VND"
+        ? String(Math.round(initialProduct.basePrice))
+        : String(Number((initialProduct.basePrice / VND_TO_USD_RATE).toFixed(2)))
       : ""
   );
-  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>(initialWeightUnit);
   const [weightStr, setWeightStr] = useState(
     initialProduct && initialProduct.weight
-      ? formatKg(initialProduct.weight)
+      ? String(fromKilograms(initialProduct.weight, initialWeightUnit))
       : "0.5"
   );
   const [inventoryStr, setInventoryStr] = useState(
@@ -425,8 +434,10 @@ export default function ProductForm({
     const trimmedWeight = weightStr.trim();
     const weightWithUnit = parseWeightInput(trimmedWeight);
     let finalWeightKg = NaN;
+    let finalWeightUnit: WeightUnit = weightUnit;
     if (weightWithUnit.valid) {
       finalWeightKg = weightWithUnit.kg;
+      finalWeightUnit = weightWithUnit.unit;
       const cleanNum = String(
         Number(weightWithUnit.value.toFixed(WEIGHT_UNITS[weightWithUnit.unit].maxDecimals))
       );
@@ -487,7 +498,9 @@ export default function ProductForm({
         description,
         category,
         basePrice: savedBasePriceVND,
+        priceCurrency,
         weight: finalWeightKg,
+        weightUnit: finalWeightUnit,
         inventory: parseInt(inventoryStr, 10),
         images: finalImages,
         status,

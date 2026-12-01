@@ -37,9 +37,11 @@ model Product {
   name        String
   description String?
   category    String      @default("General")
-  basePrice   Float       // Base price in VND
-  serviceFee  Float       @default(0) // Additional service fee in VND set by Site Admin for this listing item
-  weight      Float       @default(0.5) // Product weight in kg (used by shipper to calculate shipping cost)
+  basePrice     Float       // Base price in VND
+  priceCurrency String      @default("USD") // Seller-selected display currency ("USD" or "VND")
+  serviceFee    Float       @default(0) // Additional service fee in VND set by Site Admin for this listing item
+  weight        Float       @default(0.5) // Product weight in kg (used by shipper to calculate shipping cost)
+  weightUnit    String      @default("kg") // Seller-selected weight unit ("g", "kg", "ml", "oz", "lb")
   inventory   Int         @default(0)
   images      String      // Store images as JSON array string: '["url1", "url2"]'
   status      String      @default("active") // "active", "draft", "out_of_stock"

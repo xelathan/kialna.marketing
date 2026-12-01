@@ -1,8 +1,9 @@
 "use server";
 
-import prisma from "@/lib/db";
+import prisma, { ensureDbSchema } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { normalizeWeightUnit } from "@/lib/weight";
 
 export async function getSellerProducts() {
   const user = await getCurrentUser();
@@ -53,7 +54,9 @@ export async function createProduct(data: {
   description?: string;
   category?: string;
   basePrice: number;
+  priceCurrency?: string;
   weight: number;
+  weightUnit?: string;
   inventory: number;
   images: string[];
   status: string;
@@ -80,6 +83,10 @@ export async function createProduct(data: {
   }
 
   try {
+    await ensureDbSchema();
+    const safePriceCurrency = data.priceCurrency === "VND" ? "VND" : "USD";
+    const safeWeightUnit = normalizeWeightUnit(data.weightUnit);
+
     const product = await prisma.product.create({
       data: {
         sellerId: user.id,
@@ -87,7 +94,9 @@ export async function createProduct(data: {
         description: data.description?.trim() || null,
         category: data.category?.trim() || "General",
         basePrice: data.basePrice,
+        priceCurrency: safePriceCurrency,
         weight: data.weight,
+        weightUnit: safeWeightUnit,
         inventory: data.inventory,
         images: JSON.stringify(data.images),
         status: data.status || "active",
@@ -109,7 +118,9 @@ export async function updateProduct(
     description?: string;
     category?: string;
     basePrice: number;
+    priceCurrency?: string;
     weight: number;
+    weightUnit?: string;
     inventory: number;
     images: string[];
     status: string;
@@ -137,6 +148,7 @@ export async function updateProduct(
   }
 
   try {
+    await ensureDbSchema();
     // Verify ownership
     const existing = await prisma.product.findUnique({
       where: { id },
@@ -150,6 +162,9 @@ export async function updateProduct(
       return { success: false, error: "Unauthorized to edit this product." };
     }
 
+    const safePriceCurrency = data.priceCurrency === "VND" ? "VND" : "USD";
+    const safeWeightUnit = normalizeWeightUnit(data.weightUnit);
+
     const product = await prisma.product.update({
       where: { id },
       data: {
@@ -157,7 +172,9 @@ export async function updateProduct(
         description: data.description?.trim() || null,
         category: data.category?.trim() || "General",
         basePrice: data.basePrice,
+        priceCurrency: safePriceCurrency,
         weight: data.weight,
+        weightUnit: safeWeightUnit,
         inventory: data.inventory,
         images: JSON.stringify(data.images),
         status: data.status || "active",

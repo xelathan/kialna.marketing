@@ -6,6 +6,7 @@ import { deleteProduct, toggleProductStatus } from "@/app/actions/products";
 import RoleSwitcher from "./RoleSwitcher";
 import UserProfileCard from "./UserProfileCard";
 import KialnaLogo from "./KialnaLogo";
+import { formatProductBasePrice, formatProductWeight } from "@/lib/weight";
 import LanguageToggle, {
   usePortalLanguage,
   translateCategory,
@@ -351,14 +352,16 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
 
                         <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
                           <span className="text-sm font-bold text-brand-primary">
-                            {p.basePrice.toLocaleString()} VND
+                            {formatProductBasePrice(p.basePrice, p.priceCurrency)}
                           </span>
                           <span className="text-[10px] text-text-secondary">
                             {isVi ? "Kho:" : "Stock:"} <span className="font-semibold text-ink">{p.inventory}</span>
                           </span>
                           <span className="text-[10px] text-text-secondary inline-flex items-center gap-0.5 bg-surface-soft px-1.5 py-0.5 rounded-md border border-border-light">
                             <Scale className="h-2.5 w-2.5 text-brand-primary" />
-                            <span className="font-semibold text-ink">{p.weight || 0.5} kg</span>
+                            <span className="font-semibold text-ink">
+                              {formatProductWeight(p.weight || 0.5, p.weightUnit)}
+                            </span>
                           </span>
                         </div>
 

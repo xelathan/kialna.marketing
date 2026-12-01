@@ -7,6 +7,7 @@ import RoleSwitcher from "./RoleSwitcher";
 import EmbeddedStripeCheckout from "./EmbeddedStripeCheckout";
 import UserProfileCard from "./UserProfileCard";
 import KialnaLogo from "./KialnaLogo";
+import { formatProductWeight } from "@/lib/weight";
 import LanguageToggle, {
   usePortalLanguage,
   translateCategory,
@@ -552,7 +553,7 @@ export default function BuyerDashboard({
                           </span>
                           <span className="text-[10px] text-text-secondary inline-flex items-center gap-0.5 bg-surface-soft px-1.5 py-0.5 rounded-md border border-border-light shrink-0">
                             <Scale className="h-2.5 w-2.5 text-brand-primary" />
-                            <span>{getProductWeightKg(p)} kg</span>
+                            <span>{formatProductWeight(getProductWeightKg(p), p.weightUnit)}</span>
                           </span>
                         </div>
                         <h3 className="text-sm font-bold text-ink line-clamp-2 leading-snug group-hover:text-brand-primary transition-colors flex-1">
@@ -1042,7 +1043,7 @@ export default function BuyerDashboard({
                             ${(item.product.basePrice / EXCHANGE_RATE).toFixed(2)} USD
                           </span>
                           <span className="text-[9px] text-text-secondary">
-                            {getProductWeightKg(item.product)} kg • + ${((getUnitShippingVND(item.product) + FIXED_PACKAGING) / EXCHANGE_RATE).toFixed(2)} {isVi ? "phí/sp" : "fees/unit"}
+                            {formatProductWeight(getProductWeightKg(item.product), item.product.weightUnit)} • + ${((getUnitShippingVND(item.product) + FIXED_PACKAGING) / EXCHANGE_RATE).toFixed(2)} {isVi ? "phí/sp" : "fees/unit"}
                           </span>
                         </div>
                       </div>
