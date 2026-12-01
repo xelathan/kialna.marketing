@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
 import { deleteProduct, toggleProductStatus } from "@/app/actions/products";
 import RoleSwitcher from "./RoleSwitcher";
@@ -63,6 +63,14 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
   const [activeTab, setActiveTab] = useState<"listings" | "orders" | "profile">("listings");
   const [products, setProducts] = useState(initialProducts);
   const [orders, setOrders] = useState(initialOrders);
+
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
+
+  useEffect(() => {
+    setOrders(initialOrders);
+  }, [initialOrders]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | "active" | "draft" | "out_of_stock">("all");
   const [isPending, startTransition] = useTransition();

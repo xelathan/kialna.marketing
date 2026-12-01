@@ -45,5 +45,8 @@ export async function GET(
     }
   }
 
-  return NextResponse.json({ error: "File not found" }, { status: 404 });
+  return NextResponse.json(
+    { error: "File not found" },
+    { status: 404, headers: { "Cache-Control": "no-store" } }
+  );
 }

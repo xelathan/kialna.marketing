@@ -3,7 +3,11 @@ import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { getCurrentUser } from "@/lib/session";
-import { getExtensionForMimeType, getUploadsDir } from "@/lib/uploads";
+import {
+  getContentTypeForFilename,
+  getExtensionForMimeType,
+  getUploadsDir,
+} from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
@@ -38,8 +42,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate mime type
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+    // Validate mime type (normalize casing, fall back to filename extension if browser leaves type blank)
+    const normalizedMime =
+      file.type?.toLowerCase() || getContentTypeForFilename(file.name) || "";
+    if (!ALLOWED_MIME_TYPES.has(normalizedMime)) {
       return NextResponse.json(
         {
           success: false,
@@ -64,7 +70,7 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(bytes);
 
     // Generate safe unique filename derived from validated MIME type
-    const sanitizedExt = getExtensionForMimeType(file.type);
+    const sanitizedExt = getExtensionForMimeType(normalizedMime);
     const uniqueId = crypto.randomUUID();
     const fileName = `${uniqueId}${sanitizedExt}`;
 

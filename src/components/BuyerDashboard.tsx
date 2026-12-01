@@ -69,7 +69,10 @@ export default function BuyerDashboard({
   const [activeView, setActiveView] = useState<"browse" | "orders" | "profile">("browse");
   
   // Products and Filtering State
-  const [products] = useState(initialProducts);
+  const [products, setProducts] = useState(initialProducts);
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
 

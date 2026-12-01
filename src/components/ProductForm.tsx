@@ -235,7 +235,9 @@ export default function ProductForm({
     if (!fileList || fileList.length === 0) return;
 
     const files = Array.from(fileList);
-    const validImageFiles = files.filter((f) => f.type.startsWith("image/"));
+    const validImageFiles = files.filter(
+      (f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name)
+    );
 
     if (validImageFiles.length === 0) {
       setImageError("Please select valid image files (JPG, PNG, WebP).");
@@ -309,6 +311,15 @@ export default function ProductForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (uploadingFiles.some((f) => f.status === "uploading")) {
+      setSubmitError(
+        isVi
+          ? "Vui lòng đợi hình ảnh tải lên hoàn tất trước khi lưu."
+          : "Please wait for image uploads to finish before saving."
+      );
+      return;
+    }
 
     // Trigger validation on all fields
     const newErrors: Record<string, string> = {};

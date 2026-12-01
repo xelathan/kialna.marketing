@@ -81,9 +81,14 @@ async function main() {
   run("git push origin main", "Step 3/4: Pushing to GitHub (origin/main)");
   console.log(green("✔ Pushed to origin/main."));
 
-  // Step 4: Push to Hostinger auto-deployment repository (marketing)
-  run("git push marketing main", "Step 4/4: Pushing to Hostinger (marketing/main)");
-  console.log(green("✔ Pushed to marketing/main. Hostinger build triggered!"));
+  // Step 4: Push to secondary Hostinger remote only if configured
+  const marketingRemote = runSilent("git remote get-url marketing");
+  if (marketingRemote) {
+    run("git push marketing main", "Step 4/4: Pushing to Hostinger (marketing/main)");
+    console.log(green("✔ Pushed to marketing/main. Hostinger build triggered!"));
+  } else {
+    console.log(cyan(`\n➤ Step 4/4: Hostinger deploys directly from origin/main (no separate 'marketing' remote configured).`));
+  }
 
   // Step 5: Verification ping
   await checkLiveHealth("https://kialna.shop");
