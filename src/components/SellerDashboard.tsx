@@ -670,7 +670,11 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
               onUserUpdate={(updated) => setUser((prev) => ({ ...prev, ...updated }))}
               roleLabel={isVi ? "Nhà bán hàng Việt Nam" : "Vietnamese Seller"}
               addressLabel={isVi ? "Địa chỉ Cửa hàng / Xưởng lấy hàng (Việt Nam)" : "Store / Workshop Location (Vietnam)"}
-              addressPlaceholder="VD: 123 Lê Lợi, Quận 1, TP. Hồ Chí Minh"
+              addressPlaceholder={
+                isVi
+                  ? "VD: 123 Lê Lợi, Quận 1, TP. Hồ Chí Minh"
+                  : "e.g. 123 Le Loi, District 1, Ho Chi Minh City"
+              }
               logoLabel={isVi ? "Logo Cửa hàng" : "Store / Brand Logo"}
               lang={lang}
             />

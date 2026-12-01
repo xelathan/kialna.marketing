@@ -775,7 +775,7 @@ export default function ProductForm({
                 onChange={(e) => handleInputChange("inventory", e.target.value, setInventoryStr)}
                 onBlur={() => validateField("inventory", inventoryStr)}
                 className={`input-primary w-full text-xs min-h-[46px] rounded-xl ${errors.inventory ? "border-red-500" : ""}`}
-                placeholder="VD: 25"
+                placeholder={isVi ? "VD: 25" : "e.g. 25"}
                 disabled={isPending}
                 required
               />
@@ -809,7 +809,7 @@ export default function ProductForm({
                   onChange={(e) => handleInputChange("weight", e.target.value, setWeightStr)}
                   onBlur={() => validateField("weight", weightStr)}
                   className={`input-primary w-full pl-9 pr-12 text-xs min-h-[46px] rounded-xl ${errors.weight ? "border-red-500" : ""}`}
-                  placeholder="VD: 0.5"
+                  placeholder={isVi ? "VD: 0.5" : "e.g. 0.5"}
                   disabled={isPending}
                   required
                 />
@@ -857,7 +857,7 @@ export default function ProductForm({
                   onChange={(e) => handleInputChange("basePrice", e.target.value, setBasePriceStr)}
                   onBlur={() => validateField("basePrice", basePriceStr)}
                   className={`input-primary w-full pr-14 text-xs min-h-[46px] rounded-xl ${errors.basePrice ? "border-red-500" : ""}`}
-                  placeholder="VD: 180000"
+                  placeholder={isVi ? "VD: 180000" : "e.g. 180000"}
                   disabled={isPending}
                   required
                 />

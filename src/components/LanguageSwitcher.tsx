@@ -62,7 +62,7 @@ export default function LanguageToggle({ lang, onChange }: LanguageToggleProps) 
   return (
     <div
       className="inline-flex items-center bg-surface-soft p-0.5 rounded-full border border-border-light text-[11px] font-bold shrink-0"
-      title={lang === "vi" ? "Chuyển ngôn ngữ / Switch Language" : "Switch Language / Chuyển ngôn ngữ"}
+      title={lang === "vi" ? "Chuyển ngôn ngữ" : "Switch Language"}
     >
       <button
         type="button"

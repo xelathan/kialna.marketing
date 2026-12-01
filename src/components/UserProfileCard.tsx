@@ -510,7 +510,7 @@ export default function UserProfileCard({
                     type="text"
                     value={bankAccountNumber}
                     onChange={(e) => setBankAccountNumber(e.target.value)}
-                    placeholder="VD: 0071001234567"
+                    placeholder={isVi ? "VD: 0071001234567" : "e.g. 0071001234567"}
                     className="input-primary w-full pl-11 rounded-full text-xs font-mono font-semibold"
                     disabled={isPending}
                   />
@@ -528,7 +528,7 @@ export default function UserProfileCard({
                     type="text"
                     value={bankAccountName}
                     onChange={(e) => setBankAccountName(e.target.value.toUpperCase())}
-                    placeholder="VD: NGUYEN VAN A"
+                    placeholder={isVi ? "VD: NGUYEN VAN A" : "e.g. NGUYEN VAN A"}
                     className="input-primary w-full pl-11 rounded-full text-xs font-semibold uppercase"
                     disabled={isPending}
                   />
