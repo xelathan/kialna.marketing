@@ -874,9 +874,36 @@ export default function BuyerDashboard({
                   <h3 className="text-xs font-bold text-ink uppercase tracking-wider">
                     {isVi ? "Thông tin Sản phẩm" : "About This Product"}
                   </h3>
-                  <p className="text-xs text-text-secondary leading-relaxed">
+                  <p className="text-xs text-text-secondary leading-relaxed whitespace-pre-line">
                     {translateProductDesc(selectedProduct.description, lang)}
                   </p>
+                </div>
+              )}
+
+              {/* Product Details */}
+              {selectedProduct.details && (
+                <div className="flex flex-col gap-2 border-t border-border-light pt-4">
+                  <h3 className="text-xs font-bold text-ink uppercase tracking-wider">
+                    {isVi ? "Thông số chi tiết sản phẩm" : "Product Details"}
+                  </h3>
+                  <div className="flex flex-col gap-1.5 text-xs text-text-secondary leading-relaxed">
+                    {selectedProduct.details
+                      .split(/\r?\n/)
+                      .map((line: string) => line.trim())
+                      .filter(Boolean)
+                      .map((line: string, idx: number) => {
+                        const kvMatch = line.match(/^([^:]{1,60}?)\s*:\s+(.+)$/);
+                        if (kvMatch && !/^https?$/i.test(kvMatch[1].trim())) {
+                          return (
+                            <div key={idx} className="flex flex-wrap gap-x-1.5">
+                              <span className="font-semibold text-ink">{kvMatch[1].trim()}:</span>
+                              <span>{kvMatch[2].trim()}</span>
+                            </div>
+                          );
+                        }
+                        return <p key={idx}>{line}</p>;
+                      })}
+                  </div>
                 </div>
               )}
 

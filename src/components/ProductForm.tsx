@@ -36,6 +36,7 @@ interface ProductFormProps {
     id: string;
     name: string;
     description: string | null;
+    details?: string | null;
     category: string;
     basePrice: number;
     priceCurrency?: string | null;
@@ -83,6 +84,7 @@ export default function ProductForm({
 
   const [name, setName] = useState(initialProduct?.name || "");
   const [description, setDescription] = useState(initialProduct?.description || "");
+  const [details, setDetails] = useState(initialProduct?.details || "");
   const [category, setCategory] = useState(initialProduct?.category || "Crafts & Decor");
   const [priceCurrency, setPriceCurrency] = useState<"USD" | "VND">(initialCurrency);
   const [basePriceStr, setBasePriceStr] = useState(
@@ -486,6 +488,7 @@ export default function ProductForm({
       const payload = {
         name,
         description,
+        details,
         category,
         basePrice: savedBasePriceVND,
         priceCurrency,
@@ -861,7 +864,7 @@ export default function ProductForm({
           {/* Description */}
           <div className="flex flex-col gap-2">
             <label htmlFor="description" className="text-xs font-bold text-ink">
-              {isVi ? "Mô tả chi tiết sản phẩm" : "Description"}
+              {isVi ? "Mô tả sản phẩm" : "Description"}
             </label>
             <textarea
               id="description"
@@ -873,6 +876,29 @@ export default function ProductForm({
                 isVi
                   ? "Mô tả chất liệu, thành phần, nguồn gốc làng nghề Việt Nam, quy cách đóng gói..."
                   : "Describe the product details, ingredients or materials, Vietnamese origin story..."
+              }
+              disabled={isPending}
+            />
+          </div>
+
+          {/* Product Details */}
+          <div className="flex flex-col gap-2">
+            <label htmlFor="details" className="text-xs font-bold text-ink flex items-center justify-between">
+              <span>{isVi ? "Thông số chi tiết sản phẩm" : "Product Details"}</span>
+              <span className="text-[10px] font-medium text-text-secondary">
+                {isVi ? "Tùy chọn" : "Optional"}
+              </span>
+            </label>
+            <textarea
+              id="details"
+              name="details"
+              value={details}
+              onChange={(e) => setDetails(e.target.value)}
+              className="input-primary w-full min-h-[120px] py-3 rounded-xl resize-y text-xs leading-relaxed"
+              placeholder={
+                isVi
+                  ? "Kích thước sản phẩm : 5.24 x 3.19 x 2.05 inches; 4.23 ounces\nNhà sản xuất : The Cocoon Original Vietnam\nXuất xứ : Việt Nam\nHạn sử dụng : 3 năm kể từ ngày sản xuất"
+                  : "Product Dimensions : 5.24 x 3.19 x 2.05 inches; 4.23 ounces\nManufacturer : The Cocoon Original Vietnam\nOrigin : Vietnam\nShelf Life : 3 years from manufacture date"
               }
               disabled={isPending}
             />

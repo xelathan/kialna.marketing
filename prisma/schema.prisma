@@ -34,9 +34,10 @@ model Product {
   id          String      @id @default(uuid())
   sellerId    String
   seller      User        @relation("SellerProducts", fields: [sellerId], references: [id], onDelete: Cascade)
-  name        String
-  description String?
-  category    String      @default("General")
+  name          String
+  description   String?
+  details       String?     // Structured/multi-line product specifications (dimensions, manufacturer, origin, etc.)
+  category      String      @default("General")
   basePrice     Float       // Base price in VND
   priceCurrency String      @default("USD") // Seller-selected display currency ("USD" or "VND")
   serviceFee    Float       @default(0) // Additional service fee in VND set by Site Admin for this listing item

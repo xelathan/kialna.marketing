@@ -52,6 +52,7 @@ export async function getFees() {
 export async function createProduct(data: {
   name: string;
   description?: string;
+  details?: string;
   category?: string;
   basePrice: number;
   priceCurrency?: string;
@@ -92,6 +93,7 @@ export async function createProduct(data: {
         sellerId: user.id,
         name: data.name.trim(),
         description: data.description?.trim() || null,
+        details: data.details?.trim() || null,
         category: data.category?.trim() || "General",
         basePrice: data.basePrice,
         priceCurrency: safePriceCurrency,
@@ -116,6 +118,7 @@ export async function updateProduct(
   data: {
     name: string;
     description?: string;
+    details?: string;
     category?: string;
     basePrice: number;
     priceCurrency?: string;
@@ -170,6 +173,7 @@ export async function updateProduct(
       data: {
         name: data.name.trim(),
         description: data.description?.trim() || null,
+        details: data.details?.trim() || null,
         category: data.category?.trim() || "General",
         basePrice: data.basePrice,
         priceCurrency: safePriceCurrency,
