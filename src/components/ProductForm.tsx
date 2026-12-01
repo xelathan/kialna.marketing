@@ -359,7 +359,7 @@ export default function ProductForm({
 
       const result = await onSave(payload);
       if (result.success) {
-        router.push("/seller");
+        router.push("/");
         router.refresh();
       } else {
         setSubmitError(result.error || "An error occurred while saving the product.");
