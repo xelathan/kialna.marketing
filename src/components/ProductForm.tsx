@@ -20,10 +20,14 @@ import {
 } from "lucide-react";
 import LanguageToggle, { usePortalLanguage, translateCategory } from "./LanguageSwitcher";
 import {
-  WEIGHT_QUICK_PRESETS,
+  WEIGHT_UNITS,
+  WEIGHT_UNIT_ORDER,
+  MAX_PARCEL_WEIGHT_KG,
+  toKilograms,
+  fromKilograms,
   formatKg,
   parseWeightInput,
-  getWeightValidationMessage,
+  type WeightUnit,
 } from "@/lib/weight";
 
 interface ProductFormProps {
@@ -79,10 +83,11 @@ export default function ProductForm({
       ? String(Number((initialProduct.basePrice / VND_TO_USD_RATE).toFixed(2)))
       : ""
   );
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
   const [weightStr, setWeightStr] = useState(
     initialProduct && initialProduct.weight
-      ? `${formatKg(initialProduct.weight)} kg`
-      : "0.5 kg"
+      ? formatKg(initialProduct.weight)
+      : "0.5"
   );
   const [inventoryStr, setInventoryStr] = useState(
     initialProduct ? String(initialProduct.inventory) : "0"
@@ -136,12 +141,31 @@ export default function ProductForm({
       : 0;
   const basePriceUSD = basePriceVND / VND_TO_USD_RATE;
 
-  const parsedWeightResult = parseWeightInput(weightStr);
-  const weightKg = parsedWeightResult.valid ? parsedWeightResult.kg : 0.5;
+  const parsedWeightNum = parseFloat(weightStr);
+  const weightKg =
+    !isNaN(parsedWeightNum) && parsedWeightNum > 0
+      ? toKilograms(parsedWeightNum, weightUnit)
+      : 0.5;
   const displayWeightKg = formatKg(weightKg);
   const calculatedShippingFee = Math.round(shippingFee * weightKg);
   const totalVND = basePriceVND > 0 ? basePriceVND + calculatedShippingFee + packagingFee : 0;
   const totalUSD = totalVND / VND_TO_USD_RATE;
+
+  const handleWeightUnitChange = (nextUnit: WeightUnit) => {
+    if (nextUnit === weightUnit) return;
+    const currentVal = parseFloat(weightStr);
+    if (!isNaN(currentVal) && currentVal > 0) {
+      const currentKg = toKilograms(currentVal, weightUnit);
+      const converted = fromKilograms(currentKg, nextUnit);
+      setWeightStr(String(converted));
+    }
+    setWeightUnit(nextUnit);
+    if (errors.weight) {
+      const newErrors = { ...errors };
+      delete newErrors.weight;
+      setErrors(newErrors);
+    }
+  };
 
   const handlePriceCurrencyChange = (nextCurrency: "USD" | "VND") => {
     if (nextCurrency === priceCurrency) return;
@@ -187,13 +211,32 @@ export default function ProductForm({
     }
 
     if (field === "weight") {
-      const parsed = parseWeightInput(value);
-      if (!parsed.valid) {
-        newErrors.weight = getWeightValidationMessage(parsed, isVi);
-      } else {
+      const trimmed = value.trim();
+      // If user typed a value with unit (e.g. "140 ml"), extract and sync the unit selector
+      const withUnit = parseWeightInput(trimmed);
+      if (withUnit.valid) {
+        const cleanNum = String(Number(withUnit.value.toFixed(WEIGHT_UNITS[withUnit.unit].maxDecimals)));
+        setWeightUnit(withUnit.unit);
+        setWeightStr(cleanNum);
         delete newErrors.weight;
-        if (parsed.normalized !== value) {
-          setWeightStr(parsed.normalized);
+      } else {
+        const isNumeric = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmed);
+        const parsed = isNumeric ? parseFloat(trimmed) : NaN;
+        const kg = !isNaN(parsed) ? toKilograms(parsed, weightUnit) : NaN;
+        if (!trimmed || !isNumeric || isNaN(parsed)) {
+          newErrors.weight = isVi
+            ? `Vui lòng nhập số khối lượng hợp lệ (${WEIGHT_UNITS[weightUnit].shortLabel}).`
+            : `Please enter a valid weight value in ${WEIGHT_UNITS[weightUnit].shortLabel}.`;
+        } else if (parsed <= 0) {
+          newErrors.weight = isVi
+            ? "Khối lượng phải lớn hơn 0."
+            : "Weight must be greater than 0.";
+        } else if (kg > MAX_PARCEL_WEIGHT_KG) {
+          newErrors.weight = isVi
+            ? `Khối lượng tối đa mỗi kiện là ${MAX_PARCEL_WEIGHT_KG} kg.`
+            : `Max single parcel weight is ${MAX_PARCEL_WEIGHT_KG} kg.`;
+        } else {
+          delete newErrors.weight;
         }
       }
     }
@@ -381,9 +424,35 @@ export default function ProductForm({
       newErrors.inventory = isVi ? "Tồn kho không thể âm." : "Inventory cannot be negative.";
     }
 
-    const weightCheck = parseWeightInput(weightStr);
-    if (!weightCheck.valid) {
-      newErrors.weight = getWeightValidationMessage(weightCheck, isVi);
+    const trimmedWeight = weightStr.trim();
+    const weightWithUnit = parseWeightInput(trimmedWeight);
+    let finalWeightKg = NaN;
+    if (weightWithUnit.valid) {
+      finalWeightKg = weightWithUnit.kg;
+      const cleanNum = String(
+        Number(weightWithUnit.value.toFixed(WEIGHT_UNITS[weightWithUnit.unit].maxDecimals))
+      );
+      setWeightUnit(weightWithUnit.unit);
+      setWeightStr(cleanNum);
+    } else {
+      const isNumeric = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmedWeight);
+      const parsedWeight = isNumeric ? parseFloat(trimmedWeight) : NaN;
+      const kg = !isNaN(parsedWeight) ? toKilograms(parsedWeight, weightUnit) : NaN;
+      if (!trimmedWeight || !isNumeric || isNaN(parsedWeight)) {
+        newErrors.weight = isVi
+          ? `Vui lòng nhập số khối lượng hợp lệ (${WEIGHT_UNITS[weightUnit].shortLabel}).`
+          : `Please enter a valid weight value in ${WEIGHT_UNITS[weightUnit].shortLabel}.`;
+      } else if (parsedWeight <= 0) {
+        newErrors.weight = isVi
+          ? "Khối lượng phải lớn hơn 0."
+          : "Weight must be greater than 0.";
+      } else if (kg > MAX_PARCEL_WEIGHT_KG) {
+        newErrors.weight = isVi
+          ? `Khối lượng tối đa mỗi kiện là ${MAX_PARCEL_WEIGHT_KG} kg.`
+          : `Max single parcel weight is ${MAX_PARCEL_WEIGHT_KG} kg.`;
+      } else {
+        finalWeightKg = kg;
+      }
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -397,10 +466,7 @@ export default function ProductForm({
       return;
     }
 
-    if (!weightCheck.valid) return;
-    if (weightCheck.normalized !== weightStr) {
-      setWeightStr(weightCheck.normalized);
-    }
+    if (isNaN(finalWeightKg) || finalWeightKg <= 0) return;
 
     setSubmitError("");
 
@@ -423,7 +489,7 @@ export default function ProductForm({
         description,
         category,
         basePrice: savedBasePriceVND,
-        weight: weightCheck.kg,
+        weight: finalWeightKg,
         inventory: parseInt(inventoryStr, 10),
         images: finalImages,
         status,
@@ -812,12 +878,12 @@ export default function ProductForm({
           </div>
 
           {/* Grid for Inventory, Weight & Base Price */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-[88px_minmax(0,1.05fr)_minmax(0,1fr)] gap-3 items-start">
             {/* Inventory Quantity */}
             <div className="flex flex-col gap-2">
-              <label htmlFor="inventory" className="text-xs font-bold text-ink min-h-[22px] flex items-center">
+              <label htmlFor="inventory" className="text-xs font-bold text-ink min-h-[24px] flex items-center whitespace-nowrap">
                 <span>
-                  {isVi ? "Số lượng tồn kho" : "Stock Quantity"} <span className="text-red-500">*</span>
+                  {isVi ? "Tồn kho" : "Stock Qty"} <span className="text-red-500">*</span>
                 </span>
               </label>
               <input
@@ -828,7 +894,7 @@ export default function ProductForm({
                 value={inventoryStr}
                 onChange={(e) => handleInputChange("inventory", e.target.value, setInventoryStr)}
                 onBlur={() => validateField("inventory", inventoryStr)}
-                className={`input-primary w-full text-xs min-h-[46px] rounded-xl ${errors.inventory ? "border-red-500" : ""}`}
+                className={`input-primary w-full px-3 text-xs min-h-[46px] rounded-xl ${errors.inventory ? "border-red-500" : ""}`}
                 placeholder={isVi ? "VD: 25" : "e.g. 25"}
                 disabled={isPending}
                 required
@@ -841,54 +907,71 @@ export default function ProductForm({
               )}
             </div>
 
-            {/* Shipping Weight input field with unit validation on blur (g, kg, ml, oz, lb) */}
+            {/* Shipping Weight: separate numeric input + unit dial selection */}
             <div className="flex flex-col gap-2">
-              <label htmlFor="weight" className="text-xs font-bold text-ink min-h-[22px] flex items-center justify-between gap-2">
-                <span>
+              <label htmlFor="weight" className="text-xs font-bold text-ink min-h-[24px] flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <Scale className="h-3.5 w-3.5 text-text-secondary shrink-0" />
                   {isVi ? "Khối lượng" : "Unit Weight"} <span className="text-red-500">*</span>
                 </span>
                 <span className="text-[10px] font-medium text-text-secondary whitespace-nowrap">
-                  {parsedWeightResult.valid
-                    ? parsedWeightResult.unit === "kg"
-                      ? `${Math.round(parsedWeightResult.kg * 1000)}g`
+                  {!isNaN(parsedWeightNum) && parsedWeightNum > 0
+                    ? weightUnit === "kg"
+                      ? `${Math.round(weightKg * 1000)}g`
                       : `= ${displayWeightKg} kg`
                     : ""}
                 </span>
               </label>
-              <div className="relative">
+              <div className="flex gap-1.5">
                 <input
                   type="text"
+                  inputMode="decimal"
                   id="weight"
                   name="weight"
                   value={weightStr}
                   onChange={(e) => handleInputChange("weight", e.target.value, setWeightStr)}
                   onBlur={() => validateField("weight", weightStr)}
-                  className={`input-primary w-full pl-9 pr-3 text-xs min-h-[46px] rounded-xl ${errors.weight ? "border-red-500" : ""}`}
-                  placeholder={isVi ? "VD: 150 ml, 250 g, 0.5 kg" : "e.g. 150 ml, 250 g, 0.5 kg"}
+                  className={`input-primary flex-1 min-w-0 px-3 text-xs min-h-[46px] rounded-xl ${errors.weight ? "border-red-500" : ""}`}
+                  placeholder={WEIGHT_UNITS[weightUnit].placeholder}
                   disabled={isPending}
                   required
                 />
-                <Scale className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary pointer-events-none" />
+                <select
+                  id="weightUnit"
+                  name="weightUnit"
+                  aria-label={isVi ? "Đơn vị khối lượng" : "Weight unit"}
+                  title={isVi ? "Chọn đơn vị: g, kg, ml, oz, lb" : "Select unit: g, kg, ml, oz, lb"}
+                  value={weightUnit}
+                  onChange={(e) => handleWeightUnitChange(e.target.value as WeightUnit)}
+                  disabled={isPending}
+                  className="input-primary w-[74px] shrink-0 px-2 text-xs font-bold min-h-[46px] rounded-xl cursor-pointer"
+                >
+                  {WEIGHT_UNIT_ORDER.map((unitKey) => {
+                    const cfg = WEIGHT_UNITS[unitKey];
+                    return (
+                      <option key={unitKey} value={unitKey}>
+                        {cfg.shortLabel}
+                      </option>
+                    );
+                  })}
+                </select>
               </div>
               <div className="flex gap-1.5 flex-wrap">
-                {WEIGHT_QUICK_PRESETS.map((preset) => (
+                {WEIGHT_UNITS[weightUnit].presets.map((preset) => (
                   <button
-                    key={preset.label}
+                    key={`${weightUnit}-${preset}`}
                     type="button"
-                    onClick={() => handleInputChange("weight", preset.label, setWeightStr)}
+                    onClick={() => handleInputChange("weight", String(preset), setWeightStr)}
                     className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
-                      parsedWeightResult.valid && parsedWeightResult.normalized === preset.label
+                      parsedWeightNum === preset
                         ? "bg-brand-primary text-white border-brand-primary font-bold"
                         : "bg-surface-soft text-text-secondary border-border-light hover:border-brand-primary"
                     }`}
                   >
-                    {preset.label}
+                    {preset} {WEIGHT_UNITS[weightUnit].shortLabel}
                   </button>
                 ))}
               </div>
-              <span className="text-[10px] text-text-secondary">
-                {isVi ? "Đơn vị: g, kg, ml, oz, lb" : "Units: g, kg, ml, oz, lb"}
-              </span>
               {errors.weight && (
                 <span className="text-xs font-semibold text-red-500 flex items-start gap-1">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
@@ -899,10 +982,9 @@ export default function ProductForm({
 
             {/* Base Price in USD (default) or VND */}
             <div className="flex flex-col gap-2">
-              <div className="min-h-[22px] flex items-center justify-between gap-2">
-                <label htmlFor="basePrice" className="text-xs font-bold text-ink">
-                  {isVi ? `Giá gốc (${priceCurrency})` : `Base Price (${priceCurrency})`}{" "}
-                  <span className="text-red-500">*</span>
+              <div className="min-h-[24px] flex items-center justify-between gap-2">
+                <label htmlFor="basePrice" className="text-xs font-bold text-ink whitespace-nowrap">
+                  {isVi ? "Giá gốc" : "Base Price"} <span className="text-red-500">*</span>
                 </label>
                 <div
                   className="inline-flex items-center bg-surface-soft p-0.5 rounded-full border border-border-light text-[10px] font-bold shrink-0"
@@ -950,7 +1032,7 @@ export default function ProductForm({
                   onChange={(e) => handleInputChange("basePrice", e.target.value, setBasePriceStr)}
                   onBlur={() => validateField("basePrice", basePriceStr)}
                   className={`input-primary w-full ${
-                    priceCurrency === "USD" ? "pl-8 pr-14" : "pr-14"
+                    priceCurrency === "USD" ? "pl-7 pr-12" : "px-3 pr-12"
                   } text-xs min-h-[46px] rounded-xl ${errors.basePrice ? "border-red-500" : ""}`}
                   placeholder={
                     priceCurrency === "USD"
@@ -964,7 +1046,7 @@ export default function ProductForm({
                   disabled={isPending}
                   required
                 />
-                <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-xs font-bold text-text-secondary">
+                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs font-bold text-text-secondary">
                   {priceCurrency}
                 </div>
               </div>
