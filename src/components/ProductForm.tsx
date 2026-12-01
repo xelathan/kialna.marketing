@@ -139,7 +139,6 @@ export default function ProductForm({
         ? Math.round(parsedPriceInput * VND_TO_USD_RATE)
         : Math.round(parsedPriceInput)
       : 0;
-  const basePriceUSD = basePriceVND / VND_TO_USD_RATE;
 
   const parsedWeightNum = parseFloat(weightStr);
   const weightKg =
@@ -149,7 +148,6 @@ export default function ProductForm({
   const displayWeightKg = formatKg(weightKg);
   const calculatedShippingFee = Math.round(shippingFee * weightKg);
   const totalVND = basePriceVND > 0 ? basePriceVND + calculatedShippingFee + packagingFee : 0;
-  const totalUSD = totalVND / VND_TO_USD_RATE;
 
   const handleWeightUnitChange = (nextUnit: WeightUnit) => {
     if (nextUnit === weightUnit) return;
@@ -1050,13 +1048,6 @@ export default function ProductForm({
                   {priceCurrency}
                 </div>
               </div>
-              {basePriceVND > 0 && (
-                <span className="text-[10px] text-text-secondary font-medium">
-                  {priceCurrency === "USD"
-                    ? `≈ ${basePriceVND.toLocaleString()} VND`
-                    : `≈ $${basePriceUSD.toFixed(2)} USD`}
-                </span>
-              )}
               {errors.basePrice && (
                 <span className="text-xs font-semibold text-red-500 flex items-center gap-1">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -1067,73 +1058,72 @@ export default function ProductForm({
           </div>
 
           {/* Price Transparency Estimator Breakdown */}
-          {basePriceVND > 0 && (
-            <div className="p-5 bg-surface-soft rounded-2xl border border-border-light flex flex-col gap-3 animate-in fade-in duration-200">
-              <div className="flex items-center gap-2 border-b border-border-light pb-2.5">
-                <Calculator className="h-4 w-4 text-brand-primary" />
-                <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
-                  {isVi
-                    ? "Bảng tính Giá & Cước Vận Chuyển theo Khối Lượng (Saigon Hub)"
-                    : "Saigon Hub Pricing & Weight Shipping Breakdown"}
-                </h4>
-              </div>
+          {basePriceVND > 0 && (() => {
+            const isUsd = priceCurrency === "USD";
+            const formatAmount = (vndAmount: number) =>
+              isUsd
+                ? `$${(vndAmount / VND_TO_USD_RATE).toFixed(2)} USD`
+                : `${Math.round(vndAmount).toLocaleString()} VND`;
+            const shippingRateLabel = isUsd
+              ? `$${(shippingFee / VND_TO_USD_RATE).toFixed(2)}/kg`
+              : `${shippingFee.toLocaleString()} VND/kg`;
 
-              <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-text-secondary">
-                    {isVi ? "Giá gốc của bạn (Nhận đủ 100%):" : "Your Base Price (100% Paid to You):"}
-                  </span>
-                  <span className="font-bold text-ink">
-                    ${basePriceUSD.toFixed(2)} USD{" "}
-                    <span className="text-text-secondary font-medium">
-                      ({basePriceVND.toLocaleString()} VND)
-                    </span>
-                  </span>
-                </div>
-                <div className="flex justify-between text-text-secondary">
-                  <span>{isVi ? "+ Phí đóng gói xuất khẩu:" : "+ Export Packaging Fee:"}</span>
-                  <span>
-                    ${(packagingFee / VND_TO_USD_RATE).toFixed(2)} USD ({packagingFee.toLocaleString()} VND)
-                  </span>
-                </div>
-                <div className="flex justify-between text-text-secondary">
-                  <span>
+            return (
+              <div className="p-5 bg-surface-soft rounded-2xl border border-border-light flex flex-col gap-3 animate-in fade-in duration-200">
+                <div className="flex items-center gap-2 border-b border-border-light pb-2.5">
+                  <Calculator className="h-4 w-4 text-brand-primary" />
+                  <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
                     {isVi
-                      ? `+ Cước bay quốc tế (${displayWeightKg} kg × $${(shippingFee / VND_TO_USD_RATE).toFixed(2)}/kg):`
-                      : `+ Air Shipping (${displayWeightKg} kg × $${(shippingFee / VND_TO_USD_RATE).toFixed(2)}/kg):`}
-                  </span>
-                  <span className="font-medium text-ink">
-                    ${(calculatedShippingFee / VND_TO_USD_RATE).toFixed(2)} USD ({calculatedShippingFee.toLocaleString()} VND)
-                  </span>
+                      ? "Bảng tính Giá & Cước Vận Chuyển theo Khối Lượng (Saigon Hub)"
+                      : "Saigon Hub Pricing & Weight Shipping Breakdown"}
+                  </h4>
                 </div>
-                <div className="border-t border-border-light my-2 pt-2.5 flex justify-between items-baseline font-semibold">
-                  <span className="text-ink">
-                    {isVi ? "Giá hiển thị cho khách Quốc tế:" : "Estimated Buyer Price:"}
-                  </span>
-                  <div className="text-right">
-                    <div className="text-base font-bold text-brand-primary">
-                      ${totalUSD.toFixed(2)} USD
-                    </div>
-                    <div className="text-xs font-semibold text-text-secondary mt-0.5">
-                      {totalVND.toLocaleString()} VND
+
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-text-secondary">
+                      {isVi ? "Giá gốc của bạn (Nhận đủ 100%):" : "Your Base Price (100% Paid to You):"}
+                    </span>
+                    <span className="font-bold text-ink">{formatAmount(basePriceVND)}</span>
+                  </div>
+                  <div className="flex justify-between text-text-secondary">
+                    <span>{isVi ? "+ Phí đóng gói xuất khẩu:" : "+ Export Packaging Fee:"}</span>
+                    <span>{formatAmount(packagingFee)}</span>
+                  </div>
+                  <div className="flex justify-between text-text-secondary">
+                    <span>
+                      {isVi
+                        ? `+ Cước bay quốc tế (${displayWeightKg} kg × ${shippingRateLabel}):`
+                        : `+ Air Shipping (${displayWeightKg} kg × ${shippingRateLabel}):`}
+                    </span>
+                    <span className="font-medium text-ink">{formatAmount(calculatedShippingFee)}</span>
+                  </div>
+                  <div className="border-t border-border-light my-2 pt-2.5 flex justify-between items-baseline font-semibold">
+                    <span className="text-ink">
+                      {isVi ? "Giá hiển thị cho khách Quốc tế:" : "Estimated Buyer Price:"}
+                    </span>
+                    <div className="text-right">
+                      <div className="text-base font-bold text-brand-primary">
+                        {formatAmount(totalVND)}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="text-[11px] text-text-secondary leading-relaxed bg-white p-3 rounded-xl border border-border-light">
-                {isVi ? (
-                  <>
-                    💡 <strong>Cam kết Thanh toán từ Saigon Hub</strong>: Khách quốc tế thanh toán bằng USD. Ngay khi Saigon Hub kiểm nhận kiện hàng ({displayWeightKg} kg) của bạn, Hub sẽ chuyển khoản đủ 100% tiền hàng (<strong>${basePriceUSD.toFixed(2)} USD / {basePriceVND.toLocaleString()} VND</strong>) vào tài khoản ngân hàng Việt Nam của bạn qua <strong>VietQR Napas 247</strong>.
-                  </>
-                ) : (
-                  <>
-                    💡 <strong>Saigon Hub Payout Guarantee</strong>: Buyer checkout runs in USD. Once the Saigon Hub verifies and checks in your parcel ({displayWeightKg} kg), the hub transfers 100% of your base price (<strong>${basePriceUSD.toFixed(2)} USD / {basePriceVND.toLocaleString()} VND</strong>) directly to your Vietnamese bank account via <strong>VietQR Napas 247</strong>.
-                  </>
-                )}
+                <div className="text-[11px] text-text-secondary leading-relaxed bg-white p-3 rounded-xl border border-border-light">
+                  {isVi ? (
+                    <>
+                      💡 <strong>Cam kết Thanh toán từ Saigon Hub</strong>: Khách quốc tế thanh toán bằng USD. Ngay khi Saigon Hub kiểm nhận kiện hàng ({displayWeightKg} kg) của bạn, Hub sẽ chuyển khoản đủ 100% tiền hàng (<strong>{formatAmount(basePriceVND)}</strong>) vào tài khoản ngân hàng Việt Nam của bạn qua <strong>VietQR Napas 247</strong>.
+                    </>
+                  ) : (
+                    <>
+                      💡 <strong>Saigon Hub Payout Guarantee</strong>: Buyer checkout runs in USD. Once the Saigon Hub verifies and checks in your parcel ({displayWeightKg} kg), the hub transfers 100% of your base price (<strong>{formatAmount(basePriceVND)}</strong>) directly to your Vietnamese bank account via <strong>VietQR Napas 247</strong>.
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Submit Button */}
           <button
