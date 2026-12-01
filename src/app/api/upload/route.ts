@@ -3,9 +3,13 @@ import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { getCurrentUser } from "@/lib/session";
+import { getExtensionForMimeType, getUploadsDir } from "@/lib/uploads";
+
+export const runtime = "nodejs";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
+  "image/jpg",
   "image/png",
   "image/webp",
   "image/gif",
@@ -59,20 +63,19 @@ export async function POST(request: NextRequest) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Generate safe unique filename
-    const ext = path.extname(file.name) || ".jpg";
-    const sanitizedExt = ext.toLowerCase().replace(/[^a-z0-9.]/g, "");
+    // Generate safe unique filename derived from validated MIME type
+    const sanitizedExt = getExtensionForMimeType(file.type);
     const uniqueId = crypto.randomUUID();
     const fileName = `${uniqueId}${sanitizedExt}`;
 
-    // Target directory: public/uploads
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
+    // Target directory: persistent data/uploads in production, public/uploads locally
+    const uploadDir = getUploadsDir();
     await mkdir(uploadDir, { recursive: true });
 
     const filePath = path.join(uploadDir, fileName);
     await writeFile(filePath, buffer);
 
-    const publicUrl = `/uploads/${fileName}`;
+    const publicUrl = `/api/uploads/${fileName}`;
 
     return NextResponse.json({
       success: true,

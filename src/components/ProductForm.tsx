@@ -101,13 +101,13 @@ export default function ProductForm({
     "General",
   ];
 
-  // Parse initial images if editing
+  // Parse initial images if editing (strip placeholder so newly added photos become the cover)
   useEffect(() => {
     if (initialProduct?.images) {
       try {
         const parsed = JSON.parse(initialProduct.images);
         if (Array.isArray(parsed)) {
-          setImages(parsed);
+          setImages(parsed.filter((url) => typeof url === "string" && url.trim() !== "" && url !== "/file.svg"));
         }
       } catch (e) {
         console.error("Failed to parse images:", e);
@@ -215,8 +215,8 @@ export default function ProductForm({
         throw new Error(data.error || "Failed to upload image.");
       }
 
-      // Append saved uploaded URL to images
-      setImages((prev) => [...prev, data.url]);
+      // Append saved uploaded URL to images (dropping placeholder if present)
+      setImages((prev) => [...prev.filter((url) => url !== "/file.svg"), data.url]);
 
       // Remove from uploading queue
       setUploadingFiles((prev) => prev.filter((item) => item.id !== tempId));
@@ -274,15 +274,19 @@ export default function ProductForm({
     }
   };
 
+  const isValidImageUrl = (url: string) =>
+    url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/");
+
   // Manual URL Add
   const handleAddImageUrl = () => {
-    if (!newImageUrl.trim()) return;
-    if (!newImageUrl.startsWith("http://") && !newImageUrl.startsWith("https://") && !newImageUrl.startsWith("/")) {
-      setImageError("Please enter a valid URL starting with https://, http://, or /uploads/");
+    const trimmed = newImageUrl.trim();
+    if (!trimmed) return;
+    if (!isValidImageUrl(trimmed)) {
+      setImageError("Please enter a valid URL starting with https://, http://, or /api/uploads/");
       return;
     }
 
-    setImages([...images, newImageUrl.trim()]);
+    setImages((prev) => [...prev.filter((url) => url !== "/file.svg"), trimmed]);
     setNewImageUrl("");
     setImageError("");
   };
@@ -343,8 +347,13 @@ export default function ProductForm({
     setSubmitError("");
 
     startTransition(async () => {
+      const trimmedPendingUrl = newImageUrl.trim();
+      const mergedImages = [
+        ...images.filter((url) => url && url !== "/file.svg"),
+        ...(trimmedPendingUrl && isValidImageUrl(trimmedPendingUrl) ? [trimmedPendingUrl] : []),
+      ];
       // Use placeholder if no images added
-      const finalImages = images.length > 0 ? images : ["/file.svg"];
+      const finalImages = mergedImages.length > 0 ? mergedImages : ["/file.svg"];
 
       const payload = {
         name,
@@ -490,11 +499,18 @@ export default function ProductForm({
               <div className="flex gap-2 animate-in fade-in duration-150">
                 <div className="relative flex-1">
                   <input
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     value={newImageUrl}
                     onChange={(e) => {
                       setNewImageUrl(e.target.value);
                       setImageError("");
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddImageUrl();
+                      }
                     }}
                     className={`input-primary w-full pl-11 text-xs min-h-[44px] rounded-xl ${imageError ? "border-red-500" : ""}`}
                     placeholder="Paste Image URL (https://...)"
