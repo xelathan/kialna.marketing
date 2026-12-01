@@ -19,6 +19,15 @@ import {
   Scale,
 } from "lucide-react";
 import LanguageToggle, { usePortalLanguage, translateCategory } from "./LanguageSwitcher";
+import {
+  WEIGHT_UNITS,
+  WEIGHT_UNIT_ORDER,
+  MAX_PARCEL_WEIGHT_KG,
+  toKilograms,
+  fromKilograms,
+  formatKg,
+  type WeightUnit,
+} from "@/lib/weight";
 
 interface ProductFormProps {
   initialProduct?: {
@@ -67,6 +76,7 @@ export default function ProductForm({
   const [basePriceStr, setBasePriceStr] = useState(
     initialProduct ? String(initialProduct.basePrice) : ""
   );
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
   const [weightStr, setWeightStr] = useState(
     initialProduct && initialProduct.weight ? String(initialProduct.weight) : "0.5"
   );
@@ -117,10 +127,31 @@ export default function ProductForm({
 
   // Real-time Fee Calculations (shippingFee is rate per kg)
   const basePrice = parseFloat(basePriceStr) || 0;
-  const weightKg = parseFloat(weightStr) > 0 ? parseFloat(weightStr) : 0.5;
+  const parsedWeightInput = parseFloat(weightStr);
+  const weightKg =
+    !isNaN(parsedWeightInput) && parsedWeightInput > 0
+      ? toKilograms(parsedWeightInput, weightUnit)
+      : 0.5;
+  const displayWeightKg = formatKg(weightKg);
   const calculatedShippingFee = Math.round(shippingFee * weightKg);
   const totalVND = basePrice > 0 ? basePrice + calculatedShippingFee + packagingFee : 0;
   const totalUSD = totalVND / VND_TO_USD_RATE;
+
+  const handleWeightUnitChange = (nextUnit: WeightUnit) => {
+    if (nextUnit === weightUnit) return;
+    const currentVal = parseFloat(weightStr);
+    if (!isNaN(currentVal) && currentVal > 0) {
+      const currentKg = toKilograms(currentVal, weightUnit);
+      const converted = fromKilograms(currentKg, nextUnit);
+      setWeightStr(String(converted));
+    }
+    setWeightUnit(nextUnit);
+    if (errors.weight) {
+      const newErrors = { ...errors };
+      delete newErrors.weight;
+      setErrors(newErrors);
+    }
+  };
 
   // Validation Logic
   const validateField = (field: string, value: string) => {
@@ -147,12 +178,19 @@ export default function ProductForm({
 
     if (field === "weight") {
       const parsed = parseFloat(value);
+      const kg = !isNaN(parsed) ? toKilograms(parsed, weightUnit) : NaN;
       if (value === "" || isNaN(parsed)) {
-        newErrors.weight = "Please enter product weight in kg.";
+        newErrors.weight = isVi
+          ? `Vui lòng nhập khối lượng sản phẩm (${WEIGHT_UNITS[weightUnit].shortLabel}).`
+          : `Please enter product weight in ${WEIGHT_UNITS[weightUnit].shortLabel}.`;
       } else if (parsed <= 0) {
-        newErrors.weight = "Weight must be greater than 0 kg.";
-      } else if (parsed > 50) {
-        newErrors.weight = "Max single parcel weight is 50 kg.";
+        newErrors.weight = isVi
+          ? "Khối lượng phải lớn hơn 0."
+          : "Weight must be greater than 0.";
+      } else if (kg > MAX_PARCEL_WEIGHT_KG) {
+        newErrors.weight = isVi
+          ? `Khối lượng tối đa mỗi kiện là ${MAX_PARCEL_WEIGHT_KG} kg.`
+          : `Max single parcel weight is ${MAX_PARCEL_WEIGHT_KG} kg.`;
       } else {
         delete newErrors.weight;
       }
@@ -340,8 +378,15 @@ export default function ProductForm({
     }
 
     const parsedWeight = parseFloat(weightStr);
+    const parsedWeightKg = !isNaN(parsedWeight) ? toKilograms(parsedWeight, weightUnit) : NaN;
     if (weightStr === "" || isNaN(parsedWeight) || parsedWeight <= 0) {
-      newErrors.weight = "Please enter a valid weight in kg (e.g. 0.5).";
+      newErrors.weight = isVi
+        ? `Vui lòng nhập khối lượng hợp lệ (${WEIGHT_UNITS[weightUnit].shortLabel}).`
+        : `Please enter a valid weight in ${WEIGHT_UNITS[weightUnit].shortLabel} (e.g. ${WEIGHT_UNITS[weightUnit].placeholder}).`;
+    } else if (parsedWeightKg > MAX_PARCEL_WEIGHT_KG) {
+      newErrors.weight = isVi
+        ? `Khối lượng tối đa mỗi kiện là ${MAX_PARCEL_WEIGHT_KG} kg.`
+        : `Max single parcel weight is ${MAX_PARCEL_WEIGHT_KG} kg.`;
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -371,7 +416,7 @@ export default function ProductForm({
         description,
         category,
         basePrice: parseFloat(basePriceStr),
-        weight: parseFloat(weightStr),
+        weight: toKilograms(parseFloat(weightStr), weightUnit),
         inventory: parseInt(inventoryStr, 10),
         images: finalImages,
         status,
@@ -760,9 +805,9 @@ export default function ProductForm({
           </div>
 
           {/* Grid for Inventory, Weight & Base Price */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
             {/* Inventory Quantity */}
-            <div className="flex flex-col gap-2">
+            <div className="sm:col-span-3 flex flex-col gap-2">
               <label htmlFor="inventory" className="text-xs font-bold text-ink">
                 {isVi ? "Số lượng tồn kho" : "Stock Quantity"} <span className="text-red-500">*</span>
               </label>
@@ -787,41 +832,65 @@ export default function ProductForm({
               )}
             </div>
 
-            {/* Shipping Weight in kg */}
-            <div className="flex flex-col gap-2">
-              <label htmlFor="weight" className="text-xs font-bold text-ink flex items-center justify-between">
+            {/* Shipping Weight with selectable units (g, kg, oz, lb) */}
+            <div className="sm:col-span-5 flex flex-col gap-2">
+              <label htmlFor="weight" className="text-xs font-bold text-ink flex items-center justify-between gap-2">
                 <span>
-                  {isVi ? "Khối lượng (kg)" : "Unit Weight (kg)"} <span className="text-red-500">*</span>
+                  {isVi ? "Khối lượng" : "Unit Weight"} <span className="text-red-500">*</span>
                 </span>
                 <span className="text-[10px] font-medium text-text-secondary">
-                  {weightKg > 0 ? `${Math.round(weightKg * 1000)}g` : ""}
+                  {!isNaN(parsedWeightInput) && parsedWeightInput > 0
+                    ? weightUnit === "kg"
+                      ? `${Math.round(weightKg * 1000)}g`
+                      : `= ${displayWeightKg} kg`
+                    : ""}
                 </span>
               </label>
-              <div className="relative">
-                <input
-                  type="number"
-                  step="0.05"
-                  min="0.05"
-                  max="50"
-                  id="weight"
-                  name="weight"
-                  value={weightStr}
-                  onChange={(e) => handleInputChange("weight", e.target.value, setWeightStr)}
-                  onBlur={() => validateField("weight", weightStr)}
-                  className={`input-primary w-full pl-9 pr-12 text-xs min-h-[46px] rounded-xl ${errors.weight ? "border-red-500" : ""}`}
-                  placeholder={isVi ? "VD: 0.5" : "e.g. 0.5"}
-                  disabled={isPending}
-                  required
-                />
-                <Scale className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary pointer-events-none" />
-                <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-xs font-bold text-text-secondary">
-                  kg
+              <div className="flex gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    id="weight"
+                    name="weight"
+                    value={weightStr}
+                    onChange={(e) => handleInputChange("weight", e.target.value, setWeightStr)}
+                    onBlur={() => validateField("weight", weightStr)}
+                    className={`input-primary w-full pl-9 pr-3 text-xs min-h-[46px] rounded-xl ${errors.weight ? "border-red-500" : ""}`}
+                    placeholder={
+                      isVi
+                        ? `VD: ${WEIGHT_UNITS[weightUnit].placeholder}`
+                        : `e.g. ${WEIGHT_UNITS[weightUnit].placeholder}`
+                    }
+                    disabled={isPending}
+                    required
+                  />
+                  <Scale className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary pointer-events-none" />
                 </div>
+                <select
+                  id="weightUnit"
+                  name="weightUnit"
+                  aria-label={isVi ? "Đơn vị khối lượng" : "Weight unit"}
+                  value={weightUnit}
+                  onChange={(e) => handleWeightUnitChange(e.target.value as WeightUnit)}
+                  disabled={isPending}
+                  className="input-primary w-[124px] shrink-0 px-2.5 text-xs font-semibold min-h-[46px] rounded-xl cursor-pointer"
+                >
+                  {WEIGHT_UNIT_ORDER.map((unitKey) => {
+                    const cfg = WEIGHT_UNITS[unitKey];
+                    return (
+                      <option key={unitKey} value={unitKey}>
+                        {isVi ? cfg.labelVi : cfg.labelEn}
+                      </option>
+                    );
+                  })}
+                </select>
               </div>
               <div className="flex gap-1.5 flex-wrap">
-                {[0.25, 0.5, 1.0, 2.0].map((preset) => (
+                {WEIGHT_UNITS[weightUnit].presets.map((preset) => (
                   <button
-                    key={preset}
+                    key={`${weightUnit}-${preset}`}
                     type="button"
                     onClick={() => handleInputChange("weight", String(preset), setWeightStr)}
                     className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
@@ -830,7 +899,8 @@ export default function ProductForm({
                         : "bg-surface-soft text-text-secondary border-border-light hover:border-brand-primary"
                     }`}
                   >
-                    {preset < 1 ? `${preset * 1000}g` : `${preset}kg`}
+                    {preset}
+                    {WEIGHT_UNITS[weightUnit].shortLabel}
                   </button>
                 ))}
               </div>
@@ -843,7 +913,7 @@ export default function ProductForm({
             </div>
 
             {/* Base Price in VND */}
-            <div className="flex flex-col gap-2">
+            <div className="sm:col-span-4 flex flex-col gap-2">
               <label htmlFor="basePrice" className="text-xs font-bold text-ink">
                 {isVi ? "Giá gốc người bán (VND)" : "Base Price (VND)"} <span className="text-red-500">*</span>
               </label>
@@ -902,8 +972,8 @@ export default function ProductForm({
                 <div className="flex justify-between text-text-secondary">
                   <span>
                     {isVi
-                      ? `+ Cước bay quốc tế (${weightKg} kg × ${shippingFee.toLocaleString()} VND/kg):`
-                      : `+ Air Shipping (${weightKg} kg × ${shippingFee.toLocaleString()} VND/kg):`}
+                      ? `+ Cước bay quốc tế (${displayWeightKg} kg × ${shippingFee.toLocaleString()} VND/kg):`
+                      : `+ Air Shipping (${displayWeightKg} kg × ${shippingFee.toLocaleString()} VND/kg):`}
                   </span>
                   <span className="font-medium text-ink">
                     {calculatedShippingFee.toLocaleString()} VND
@@ -927,11 +997,11 @@ export default function ProductForm({
               <div className="text-[11px] text-text-secondary leading-relaxed bg-white p-3 rounded-xl border border-border-light">
                 {isVi ? (
                   <>
-                    💡 <strong>Cam kết Thanh toán từ Saigon Hub</strong>: Khách quốc tế thanh toán bằng USD. Ngay khi Saigon Hub kiểm nhận kiện hàng ({weightKg} kg) của bạn, Hub sẽ chuyển khoản đủ 100% tiền hàng (<strong>{basePrice.toLocaleString()} VND</strong>) vào tài khoản ngân hàng Việt Nam của bạn qua <strong>VietQR Napas 247</strong>.
+                    💡 <strong>Cam kết Thanh toán từ Saigon Hub</strong>: Khách quốc tế thanh toán bằng USD. Ngay khi Saigon Hub kiểm nhận kiện hàng ({displayWeightKg} kg) của bạn, Hub sẽ chuyển khoản đủ 100% tiền hàng (<strong>{basePrice.toLocaleString()} VND</strong>) vào tài khoản ngân hàng Việt Nam của bạn qua <strong>VietQR Napas 247</strong>.
                   </>
                 ) : (
                   <>
-                    💡 <strong>Saigon Hub Payout Guarantee</strong>: Buyer checkout runs in USD. Once the Saigon Hub verifies and checks in your parcel ({weightKg} kg), the hub transfers 100% of your base price (<strong>{basePrice.toLocaleString()} VND</strong>) directly to your Vietnamese bank account via <strong>VietQR Napas 247</strong>.
+                    💡 <strong>Saigon Hub Payout Guarantee</strong>: Buyer checkout runs in USD. Once the Saigon Hub verifies and checks in your parcel ({displayWeightKg} kg), the hub transfers 100% of your base price (<strong>{basePrice.toLocaleString()} VND</strong>) directly to your Vietnamese bank account via <strong>VietQR Napas 247</strong>.
                   </>
                 )}
               </div>
