@@ -23,7 +23,7 @@ export const WEIGHT_UNITS: Record<WeightUnit, WeightUnitConfig> = {
     toKgFactor: 0.001,
     maxDecimals: 1,
     placeholder: "250",
-    presets: [100, 250, 500, 1000],
+    presets: [100, 250, 500],
     aliases: ["g", "gm", "gms", "gram", "grams"],
   },
   kg: {
@@ -34,7 +34,7 @@ export const WEIGHT_UNITS: Record<WeightUnit, WeightUnitConfig> = {
     toKgFactor: 1,
     maxDecimals: 3,
     placeholder: "0.5",
-    presets: [0.25, 0.5, 1, 2],
+    presets: [0.25, 0.5, 1],
     aliases: ["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"],
   },
   ml: {
@@ -45,7 +45,7 @@ export const WEIGHT_UNITS: Record<WeightUnit, WeightUnitConfig> = {
     toKgFactor: 0.001,
     maxDecimals: 1,
     placeholder: "150",
-    presets: [100, 150, 250, 500],
+    presets: [100, 150, 250],
     aliases: ["ml", "mls", "milliliter", "milliliters", "millilitre", "millilitres"],
   },
   oz: {
@@ -56,7 +56,7 @@ export const WEIGHT_UNITS: Record<WeightUnit, WeightUnitConfig> = {
     toKgFactor: 0.028349523125,
     maxDecimals: 2,
     placeholder: "8",
-    presets: [4, 8, 12, 16],
+    presets: [4, 8, 16],
     aliases: ["oz", "ozs", "ounce", "ounces"],
   },
   lb: {
@@ -67,7 +67,7 @@ export const WEIGHT_UNITS: Record<WeightUnit, WeightUnitConfig> = {
     toKgFactor: 0.45359237,
     maxDecimals: 2,
     placeholder: "1",
-    presets: [0.5, 1, 2, 5],
+    presets: [0.5, 1, 2],
     aliases: ["lb", "lbs", "pound", "pounds"],
   },
 };
