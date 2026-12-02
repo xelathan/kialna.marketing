@@ -38,6 +38,7 @@ import {
   LogOut,
   CreditCard,
   Scale,
+  Play,
 } from "lucide-react";
 
 interface BuyerDashboardProps {
@@ -83,7 +84,12 @@ export default function BuyerDashboard({
 
   // Details Modal State
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [detailQuantity, setDetailQuantity] = useState(1);
+
+  useEffect(() => {
+    setActiveMediaIndex(0);
+  }, [selectedProduct?.id]);
 
   // Checkout State
   const [isCheckingOut, setIsCheckingOut] = useState(false);
@@ -816,25 +822,93 @@ export default function BuyerDashboard({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[4px] flex items-end md:items-center justify-center p-0 md:p-6 animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-md md:max-w-4xl rounded-t-[32px] md:rounded-[32px] max-h-[85vh] md:max-h-[90vh] overflow-hidden flex flex-col md:flex-row animate-in slide-in-from-bottom md:zoom-in-95 duration-300 relative shadow-2xl border border-border-light">
             
-            {/* Header image cover on Soft Surface */}
-            <div className="relative aspect-video md:aspect-auto md:w-1/2 bg-surface-soft shrink-0 md:min-h-[420px] overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={JSON.parse(selectedProduct.images)[0] || "/file.svg"}
-                alt={selectedProduct.name}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.src = "/file.svg";
-                }}
-              />
-              <button
-                onClick={() => setSelectedProduct(null)}
-                className="absolute top-4 right-4 z-10 p-2.5 bg-white/90 hover:bg-white text-ink rounded-full transition-all cursor-pointer shadow-md border border-border-light"
-                aria-label="Close details"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+            {/* Header image/video gallery on Soft Surface */}
+            {(() => {
+              let parsedImages: string[] = [];
+              try {
+                const arr = JSON.parse(selectedProduct.images);
+                if (Array.isArray(arr)) {
+                  parsedImages = arr.filter((u) => typeof u === "string" && u.trim() !== "");
+                }
+              } catch {}
+              if (parsedImages.length === 0) parsedImages = ["/file.svg"];
+
+              const mediaItems: Array<{ type: "image" | "video"; url: string }> = [
+                ...parsedImages.map((url) => ({ type: "image" as const, url })),
+                ...(selectedProduct.video ? [{ type: "video" as const, url: selectedProduct.video }] : []),
+              ];
+              const safeIndex = activeMediaIndex < mediaItems.length ? activeMediaIndex : 0;
+              const activeItem = mediaItems[safeIndex];
+
+              return (
+                <div className="relative md:w-1/2 bg-surface-soft shrink-0 flex flex-col overflow-hidden">
+                  <div className="relative aspect-video md:aspect-auto md:flex-1 md:min-h-[360px] bg-surface-soft overflow-hidden">
+                    {activeItem.type === "video" ? (
+                      <video
+                        key={activeItem.url}
+                        src={activeItem.url}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-full object-contain bg-black"
+                      />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={activeItem.url}
+                        alt={selectedProduct.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = "/file.svg";
+                        }}
+                      />
+                    )}
+                    <button
+                      onClick={() => setSelectedProduct(null)}
+                      className="absolute top-4 right-4 z-10 p-2.5 bg-white/90 hover:bg-white text-ink rounded-full transition-all cursor-pointer shadow-md border border-border-light"
+                      aria-label="Close details"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {mediaItems.length > 1 && (
+                    <div className="flex items-center gap-2 p-3 bg-white border-t border-border-light overflow-x-auto">
+                      {mediaItems.map((item, idx) => (
+                        <button
+                          key={`${item.type}-${idx}`}
+                          type="button"
+                          onClick={() => setActiveMediaIndex(idx)}
+                          className={`relative h-14 w-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
+                            idx === safeIndex
+                              ? "border-brand-primary ring-2 ring-brand-primary/25"
+                              : "border-border-light hover:border-zinc-400"
+                          }`}
+                          aria-label={item.type === "video" ? "Play product video" : `View photo ${idx + 1}`}
+                        >
+                          {item.type === "video" ? (
+                            <div className="w-full h-full bg-zinc-900 text-white flex flex-col items-center justify-center gap-0.5">
+                              <Play className="h-4 w-4 fill-current" />
+                              <span className="text-[9px] font-bold uppercase">Video</span>
+                            </div>
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={item.url}
+                              alt={`${selectedProduct.name} ${idx + 1}`}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.currentTarget.src = "/file.svg";
+                              }}
+                            />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Content info */}
             <div className="p-6 md:p-8 flex flex-col gap-5 flex-1 overflow-y-auto">

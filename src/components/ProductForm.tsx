@@ -17,6 +17,7 @@ import {
   Link as LinkIcon,
   CheckCircle2,
   Scale,
+  Video,
 } from "lucide-react";
 import LanguageToggle, { usePortalLanguage, translateCategory } from "./LanguageSwitcher";
 import {
@@ -44,6 +45,7 @@ interface ProductFormProps {
     weightUnit?: string | null;
     inventory: number;
     images: string; // JSON array string
+    video?: string | null;
     status: string;
   };
   shippingFee: number;
@@ -73,8 +75,12 @@ export default function ProductForm({
   // File input refs
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
 
-  // Exchange rate constant
+  // Media limits & exchange rate constants
+  const MAX_PHOTOS = 6;
+  const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
+  const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50MB
   const VND_TO_USD_RATE = 25000;
 
   // Form State
@@ -105,9 +111,16 @@ export default function ProductForm({
   );
   const [status, setStatus] = useState(initialProduct?.status || "active");
 
-  // Image State
+  // Media State (max 6 photos + max 1 video)
   const [images, setImages] = useState<string[]>([]);
   const [uploadingFiles, setUploadingFiles] = useState<UploadingState[]>([]);
+  const [video, setVideo] = useState<string>(initialProduct?.video || "");
+  const [uploadingVideo, setUploadingVideo] = useState<{
+    fileName: string;
+    status: "uploading" | "error";
+    errorMessage?: string;
+  } | null>(null);
+  const [videoError, setVideoError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [newImageUrl, setNewImageUrl] = useState("");
@@ -268,7 +281,11 @@ export default function ProductForm({
     }
   };
 
-  // Image Upload Logic
+  // Image Upload Logic (max 6 photos)
+  const activePhotoUploads = uploadingFiles.filter((f) => f.status === "uploading").length;
+  const isAtPhotoLimit = images.length + activePhotoUploads >= MAX_PHOTOS;
+  const isAtVideoLimit = Boolean(video) || uploadingVideo?.status === "uploading";
+
   const uploadSingleFile = async (file: File) => {
     const tempId = Math.random().toString(36).substring(2, 9);
     const previewUrl = URL.createObjectURL(file);
@@ -298,8 +315,8 @@ export default function ProductForm({
         throw new Error(data.error || "Failed to upload image.");
       }
 
-      // Append saved uploaded URL to images (dropping placeholder if present)
-      setImages((prev) => [...prev.filter((url) => url !== "/file.svg"), data.url]);
+      // Append saved uploaded URL to images (dropping placeholder, capping at MAX_PHOTOS)
+      setImages((prev) => [...prev.filter((url) => url !== "/file.svg"), data.url].slice(0, MAX_PHOTOS));
 
       // Remove from uploading queue
       setUploadingFiles((prev) => prev.filter((item) => item.id !== tempId));
@@ -314,6 +331,82 @@ export default function ProductForm({
     }
   };
 
+  const uploadVideoFile = async (file: File) => {
+    if (video || uploadingVideo?.status === "uploading") {
+      setVideoError(
+        isVi
+          ? "Chỉ được tải lên tối đa 1 video sản phẩm. Hãy xóa video hiện tại trước."
+          : "Maximum 1 product video allowed. Remove the current video to upload a new one."
+      );
+      return;
+    }
+
+    const isValidVideo =
+      file.type.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+    if (!isValidVideo) {
+      setVideoError(
+        isVi
+          ? "Vui lòng chọn tệp video hợp lệ (MP4, WebM, MOV)."
+          : "Please select a valid video file (MP4, WebM, MOV)."
+      );
+      return;
+    }
+
+    if (file.size > MAX_VIDEO_SIZE) {
+      setVideoError(
+        isVi
+          ? `"${file.name}" vượt quá giới hạn 50MB.`
+          : `"${file.name}" exceeds the 50MB limit.`
+      );
+      return;
+    }
+
+    setVideoError("");
+    setUploadingVideo({ fileName: file.name, status: "uploading" });
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to upload video.");
+      }
+
+      setVideo(data.url);
+      setUploadingVideo(null);
+    } catch (err: any) {
+      setUploadingVideo({
+        fileName: file.name,
+        status: "error",
+        errorMessage: err.message || "Video upload failed",
+      });
+    }
+  };
+
+  const handleVideoSelected = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+
+    const files = Array.from(fileList);
+    if (files.length > 1) {
+      setVideoError(
+        isVi
+          ? "Chỉ hỗ trợ tối đa 1 video cho mỗi sản phẩm."
+          : "Only 1 video is allowed per product. Uploading the first file."
+      );
+    }
+
+    await uploadVideoFile(files[0]);
+
+    if (videoInputRef.current) videoInputRef.current.value = "";
+  };
+
   const handleFilesSelected = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
 
@@ -321,18 +414,60 @@ export default function ProductForm({
     const validImageFiles = files.filter(
       (f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name)
     );
+    const validVideoFiles = files.filter(
+      (f) => f.type.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(f.name)
+    );
 
-    if (validImageFiles.length === 0) {
-      setImageError("Please select valid image files (JPG, PNG, WebP).");
+    if (validImageFiles.length === 0 && validVideoFiles.length === 0) {
+      setImageError(
+        isVi
+          ? "Vui lòng chọn ảnh (JPG, PNG, WebP) hoặc video (MP4, WebM, MOV)."
+          : "Please select valid image files (JPG, PNG, WebP) or video (MP4, WebM, MOV)."
+      );
       return;
     }
 
-    for (const file of validImageFiles) {
-      if (file.size > 10 * 1024 * 1024) {
-        setImageError(`"${file.name}" exceeds the 10MB limit.`);
-        continue;
+    if (validImageFiles.length > 0) {
+      const remainingSlots = MAX_PHOTOS - (images.length + activePhotoUploads);
+      if (remainingSlots <= 0) {
+        setImageError(
+          isVi
+            ? `Đã đạt tối đa ${MAX_PHOTOS} ảnh sản phẩm.`
+            : `Maximum ${MAX_PHOTOS} product photos allowed.`
+        );
+      } else {
+        const filesToUpload = validImageFiles.slice(0, remainingSlots);
+        if (validImageFiles.length > remainingSlots) {
+          setImageError(
+            isVi
+              ? `Chỉ hỗ trợ tối đa ${MAX_PHOTOS} ảnh. Đã bỏ qua các ảnh vượt quá giới hạn.`
+              : `Maximum ${MAX_PHOTOS} photos allowed. Extra photos were skipped.`
+          );
+        }
+
+        for (const file of filesToUpload) {
+          if (file.size > MAX_IMAGE_SIZE) {
+            setImageError(
+              isVi
+                ? `"${file.name}" vượt quá giới hạn 10MB.`
+                : `"${file.name}" exceeds the 10MB limit.`
+            );
+            continue;
+          }
+          await uploadSingleFile(file);
+        }
       }
-      await uploadSingleFile(file);
+    }
+
+    if (validVideoFiles.length > 0) {
+      if (validVideoFiles.length > 1) {
+        setVideoError(
+          isVi
+            ? "Chỉ được tải lên tối đa 1 video cho mỗi sản phẩm."
+            : "Maximum 1 video allowed per product."
+        );
+      }
+      await uploadVideoFile(validVideoFiles[0]);
     }
 
     // Reset inputs
@@ -366,12 +501,20 @@ export default function ProductForm({
   const handleAddImageUrl = () => {
     const trimmed = newImageUrl.trim();
     if (!trimmed) return;
+    if (images.length >= MAX_PHOTOS) {
+      setImageError(
+        isVi
+          ? `Đã đạt tối đa ${MAX_PHOTOS} ảnh sản phẩm.`
+          : `Maximum ${MAX_PHOTOS} product photos allowed.`
+      );
+      return;
+    }
     if (!isValidImageUrl(trimmed)) {
       setImageError("Please enter a valid URL starting with https://, http://, or /api/uploads/");
       return;
     }
 
-    setImages((prev) => [...prev.filter((url) => url !== "/file.svg"), trimmed]);
+    setImages((prev) => [...prev.filter((url) => url !== "/file.svg"), trimmed].slice(0, MAX_PHOTOS));
     setNewImageUrl("");
     setImageError("");
   };
@@ -395,11 +538,14 @@ export default function ProductForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (uploadingFiles.some((f) => f.status === "uploading")) {
+    if (
+      uploadingFiles.some((f) => f.status === "uploading") ||
+      uploadingVideo?.status === "uploading"
+    ) {
       setSubmitError(
         isVi
-          ? "Vui lòng đợi hình ảnh tải lên hoàn tất trước khi lưu."
-          : "Please wait for image uploads to finish before saving."
+          ? "Vui lòng đợi hình ảnh/video tải lên hoàn tất trước khi lưu."
+          : "Please wait for media uploads to finish before saving."
       );
       return;
     }
@@ -477,7 +623,7 @@ export default function ProductForm({
       const mergedImages = [
         ...images.filter((url) => url && url !== "/file.svg"),
         ...(trimmedPendingUrl && isValidImageUrl(trimmedPendingUrl) ? [trimmedPendingUrl] : []),
-      ];
+      ].slice(0, MAX_PHOTOS);
       // Use placeholder if no images added
       const finalImages = mergedImages.length > 0 ? mergedImages : ["/file.svg"];
 
@@ -497,6 +643,7 @@ export default function ProductForm({
         weightUnit: finalWeightUnit,
         inventory: parseInt(inventoryStr, 10),
         images: finalImages,
+        video: video || null,
         status,
       };
 
@@ -539,24 +686,26 @@ export default function ProductForm({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         {/* Left Column: Media & Listing Status (Desktop: col-span-5) */}
         <div className="md:col-span-5 flex flex-col gap-6 order-2 md:order-1">
-          {/* Enhanced Image Management Section */}
+          {/* Enhanced Image & Video Management Section (Max 6 Photos + 1 Video) */}
           <div className="card-product rounded-[28px] p-6 bg-white border border-border-light shadow-sm flex flex-col gap-4">
             <div className="flex justify-between items-center border-b border-border-light pb-3">
               <label className="text-sm font-bold text-ink">
-                {isVi ? "Hình ảnh sản phẩm" : "Product Photos"}{" "}
-                {images.length > 0 && <span className="text-xs text-text-secondary font-normal">({images.length})</span>}
+                {isVi ? "Hình ảnh & Video sản phẩm" : "Product Media"}{" "}
+                <span className="text-xs text-text-secondary font-normal">
+                  ({images.length}/{MAX_PHOTOS} {isVi ? "ảnh" : "photos"} • {video ? 1 : 0}/1 video)
+                </span>
               </label>
               <button
                 type="button"
                 onClick={() => setShowUrlInput(!showUrlInput)}
-                className="text-xs font-semibold text-brand-primary flex items-center gap-1 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-brand-primary flex items-center gap-1 hover:underline cursor-pointer shrink-0"
               >
                 <LinkIcon className="h-3.5 w-3.5" />
-                {showUrlInput ? (isVi ? "Ẩn đường dẫn" : "Hide URL") : isVi ? "Thêm bằng URL" : "Add via URL"}
+                {showUrlInput ? (isVi ? "Ẩn URL" : "Hide URL") : isVi ? "URL ảnh" : "Image URL"}
               </button>
             </div>
 
-            {/* Hidden Camera & Gallery File Inputs */}
+            {/* Hidden Camera, Gallery & Video File Inputs */}
             <input
               type="file"
               ref={cameraInputRef}
@@ -573,38 +722,61 @@ export default function ProductForm({
               className="hidden"
               onChange={(e) => handleFilesSelected(e.target.files)}
             />
+            <input
+              type="file"
+              ref={videoInputRef}
+              accept="video/mp4,video/webm,video/quicktime,video/x-m4v"
+              className="hidden"
+              onChange={(e) => handleVideoSelected(e.target.files)}
+            />
 
-            {/* Upload Action Cards (Meta Soft Cloud Surface) */}
-            <div className="grid grid-cols-2 gap-3">
-              {/* Direct Camera Button (Optimized for Mobile Sellers) */}
+            {/* Upload Action Cards (Take Photo, Upload Photos, Upload Video) */}
+            <div className="grid grid-cols-3 gap-2.5">
+              {/* Direct Camera Button */}
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
-                disabled={isPending}
-                className="flex flex-col items-center justify-center p-4 rounded-2xl border border-border-light bg-surface-soft hover:bg-zinc-200/60 transition-all text-ink cursor-pointer active:scale-98"
+                disabled={isPending || isAtPhotoLimit}
+                className="flex flex-col items-center justify-center p-3 rounded-2xl border border-border-light bg-surface-soft hover:bg-zinc-200/60 transition-all text-ink cursor-pointer active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <div className="p-2.5 bg-brand-primary text-white rounded-full mb-1.5 shadow-sm">
-                  <Camera className="h-4.5 w-4.5" />
+                <div className="p-2 bg-brand-primary text-white rounded-full mb-1.5 shadow-sm">
+                  <Camera className="h-4 w-4" />
                 </div>
-                <span className="text-xs font-bold">{isVi ? "Chụp ảnh" : "Take Photo"}</span>
+                <span className="text-[11px] font-bold text-center">{isVi ? "Chụp ảnh" : "Take Photo"}</span>
                 <span className="text-[10px] text-text-secondary font-medium">
-                  {isVi ? "Mở máy ảnh" : "Instant camera"}
+                  {images.length}/{MAX_PHOTOS}
                 </span>
               </button>
 
-              {/* Device Gallery / File Picker */}
+              {/* Device Gallery / Photo Picker */}
               <button
                 type="button"
                 onClick={() => galleryInputRef.current?.click()}
-                disabled={isPending}
-                className="flex flex-col items-center justify-center p-4 rounded-2xl border border-border-light bg-surface-soft hover:bg-zinc-200/60 transition-all text-ink cursor-pointer active:scale-98"
+                disabled={isPending || isAtPhotoLimit}
+                className="flex flex-col items-center justify-center p-3 rounded-2xl border border-border-light bg-surface-soft hover:bg-zinc-200/60 transition-all text-ink cursor-pointer active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <div className="p-2.5 bg-ink text-white rounded-full mb-1.5 shadow-sm">
-                  <UploadCloud className="h-4.5 w-4.5" />
+                <div className="p-2 bg-ink text-white rounded-full mb-1.5 shadow-sm">
+                  <UploadCloud className="h-4 w-4" />
                 </div>
-                <span className="text-xs font-bold">{isVi ? "Tải ảnh lên" : "Upload Files"}</span>
+                <span className="text-[11px] font-bold text-center">{isVi ? "Tải ảnh lên" : "Upload Photos"}</span>
                 <span className="text-[10px] text-text-secondary font-medium">
-                  {isVi ? "Từ thiết bị" : "From device"}
+                  {isVi ? `Tối đa ${MAX_PHOTOS} ảnh` : `Max ${MAX_PHOTOS}`}
+                </span>
+              </button>
+
+              {/* Product Video Picker (Max 1) */}
+              <button
+                type="button"
+                onClick={() => videoInputRef.current?.click()}
+                disabled={isPending || isAtVideoLimit}
+                className="flex flex-col items-center justify-center p-3 rounded-2xl border border-border-light bg-surface-soft hover:bg-zinc-200/60 transition-all text-ink cursor-pointer active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <div className="p-2 bg-sky-700 text-white rounded-full mb-1.5 shadow-sm">
+                  <Video className="h-4 w-4" />
+                </div>
+                <span className="text-[11px] font-bold text-center">{isVi ? "Tải video" : "Upload Video"}</span>
+                <span className="text-[10px] text-text-secondary font-medium">
+                  {video ? "1/1" : isVi ? "Tối đa 1" : "Max 1"}
                 </span>
               </button>
             </div>
@@ -614,8 +786,14 @@ export default function ProductForm({
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              onClick={() => galleryInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-2xl p-5 text-center cursor-pointer transition-all ${
+              onClick={() => {
+                if (!isAtPhotoLimit) {
+                  galleryInputRef.current?.click();
+                } else if (!isAtVideoLimit) {
+                  videoInputRef.current?.click();
+                }
+              }}
+              className={`border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition-all ${
                 isDragging
                   ? "border-brand-primary bg-brand-primary/5"
                   : "border-border-light hover:border-zinc-400 bg-surface-soft/40"
@@ -623,8 +801,8 @@ export default function ProductForm({
             >
               <p className="text-xs text-text-secondary">
                 {isVi
-                  ? "Kéo thả ảnh sản phẩm vào đây hoặc bấm để chọn ảnh (Tối đa 10MB/ảnh)."
-                  : "Drag & drop product images here, or click to browse. Max 10MB per photo."}
+                  ? `Kéo thả tối đa ${MAX_PHOTOS} ảnh (10MB/ảnh) và 1 video MP4/WebM/MOV (50MB).`
+                  : `Drag & drop up to ${MAX_PHOTOS} photos (10MB each) and 1 video (MP4/WebM/MOV, max 50MB).`}
               </p>
             </div>
 
@@ -772,6 +950,98 @@ export default function ProductForm({
                   : "No product photos added yet. Use the camera or upload buttons above."}
               </div>
             )}
+
+            {/* Product Video Section (Max 1) */}
+            <div className="border-t border-border-light pt-4 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-ink flex items-center gap-1.5">
+                  <Video className="h-3.5 w-3.5 text-brand-primary" />
+                  {isVi ? "Video sản phẩm" : "Product Video"}{" "}
+                  <span className="text-[11px] font-normal text-text-secondary">
+                    ({video ? 1 : 0}/1)
+                  </span>
+                </span>
+                {video && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVideo("");
+                      setVideoError("");
+                    }}
+                    disabled={isPending}
+                    className="text-[11px] font-semibold text-red-600 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    {isVi ? "Xóa video" : "Remove video"}
+                  </button>
+                )}
+              </div>
+
+              {videoError && (
+                <span className="text-xs font-semibold text-red-500 flex items-center gap-1">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  {videoError}
+                </span>
+              )}
+
+              {uploadingVideo && (
+                <div className="flex items-center gap-3 p-3 bg-surface-soft border border-border-light rounded-xl">
+                  <div className="w-10 h-10 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                    <Video className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-ink truncate">{uploadingVideo.fileName}</p>
+                    {uploadingVideo.status === "uploading" ? (
+                      <span className="text-[10px] text-brand-primary flex items-center gap-1 font-semibold">
+                        <Loader2 className="h-3 w-3 animate-spin" />{" "}
+                        {isVi ? "Đang tải video lên..." : "Uploading video..."}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-red-500 font-medium">
+                        {uploadingVideo.errorMessage || "Video upload failed"}
+                      </span>
+                    )}
+                  </div>
+                  {uploadingVideo.status === "error" && (
+                    <button
+                      type="button"
+                      onClick={() => setUploadingVideo(null)}
+                      className="text-xs text-red-500 hover:text-red-700 px-2 py-1 cursor-pointer"
+                    >
+                      {isVi ? "Đóng" : "Dismiss"}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {video ? (
+                <div className="rounded-2xl overflow-hidden border border-border-light bg-black">
+                  <video
+                    src={video}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full max-h-56 object-contain"
+                  />
+                </div>
+              ) : (
+                !uploadingVideo && (
+                  <button
+                    type="button"
+                    onClick={() => videoInputRef.current?.click()}
+                    disabled={isPending}
+                    className="w-full py-3 px-4 border border-dashed border-border-light hover:border-brand-primary rounded-2xl text-xs text-text-secondary hover:text-brand-primary bg-surface-soft/40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Video className="h-4 w-4" />
+                    <span>
+                      {isVi
+                        ? "Thêm 1 video giới thiệu sản phẩm (MP4, WebM, MOV • Tối đa 50MB)"
+                        : "Add 1 product video (MP4, WebM, MOV • Max 50MB)"}
+                    </span>
+                  </button>
+                )
+              )}
+            </div>
           </div>
 
           {/* Listing Status Card */}
@@ -1159,7 +1429,11 @@ export default function ProductForm({
           <button
             type="submit"
             className="btn-primary w-full mt-2 flex items-center justify-center gap-2 font-bold min-h-[50px] shadow-lg shadow-brand-primary/20 rounded-full cursor-pointer active:scale-98 transition-all text-sm"
-            disabled={isPending || uploadingFiles.some((f) => f.status === "uploading")}
+            disabled={
+              isPending ||
+              uploadingFiles.some((f) => f.status === "uploading") ||
+              uploadingVideo?.status === "uploading"
+            }
           >
             {isPending ? (
               <>

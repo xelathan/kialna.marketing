@@ -43,9 +43,10 @@ model Product {
   serviceFee    Float       @default(0) // Additional service fee in VND set by Site Admin for this listing item
   weight        Float       @default(0.5) // Product weight in kg (used by shipper to calculate shipping cost)
   weightUnit    String      @default("kg") // Seller-selected weight unit ("g", "kg", "ml", "oz", "lb")
-  inventory   Int         @default(0)
-  images      String      // Store images as JSON array string: '["url1", "url2"]'
-  status      String      @default("active") // "active", "draft", "out_of_stock"
+  inventory     Int         @default(0)
+  images        String      // Store images as JSON array string: '["url1", "url2"]' (max 6 photos)
+  video         String?     // Optional product video URL (max 1 video)
+  status        String      @default("active") // "active", "draft", "out_of_stock"
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   orderItems  OrderItem[]

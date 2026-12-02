@@ -49,6 +49,8 @@ export async function getFees() {
   }
 }
 
+const MAX_PRODUCT_PHOTOS = 6;
+
 export async function createProduct(data: {
   name: string;
   description?: string;
@@ -60,6 +62,7 @@ export async function createProduct(data: {
   weightUnit?: string;
   inventory: number;
   images: string[];
+  video?: string | null;
   status: string;
 }) {
   const user = await getCurrentUser();
@@ -83,6 +86,12 @@ export async function createProduct(data: {
     return { success: false, error: "Inventory cannot be negative." };
   }
 
+  const realImages = (data.images || []).filter((url) => url && url !== "/file.svg");
+  if (realImages.length > MAX_PRODUCT_PHOTOS) {
+    return { success: false, error: `Maximum ${MAX_PRODUCT_PHOTOS} product photos allowed.` };
+  }
+  const normalizedImages = realImages.length > 0 ? realImages : ["/file.svg"];
+
   try {
     await ensureDbSchema();
     const safePriceCurrency = data.priceCurrency === "VND" ? "VND" : "USD";
@@ -100,7 +109,8 @@ export async function createProduct(data: {
         weight: data.weight,
         weightUnit: safeWeightUnit,
         inventory: data.inventory,
-        images: JSON.stringify(data.images),
+        images: JSON.stringify(normalizedImages),
+        video: data.video?.trim() || null,
         status: data.status || "active",
       },
     });
@@ -126,6 +136,7 @@ export async function updateProduct(
     weightUnit?: string;
     inventory: number;
     images: string[];
+    video?: string | null;
     status: string;
   }
 ) {
@@ -149,6 +160,12 @@ export async function updateProduct(
   if (data.inventory < 0) {
     return { success: false, error: "Inventory cannot be negative." };
   }
+
+  const realImages = (data.images || []).filter((url) => url && url !== "/file.svg");
+  if (realImages.length > MAX_PRODUCT_PHOTOS) {
+    return { success: false, error: `Maximum ${MAX_PRODUCT_PHOTOS} product photos allowed.` };
+  }
+  const normalizedImages = realImages.length > 0 ? realImages : ["/file.svg"];
 
   try {
     await ensureDbSchema();
@@ -180,7 +197,8 @@ export async function updateProduct(
         weight: data.weight,
         weightUnit: safeWeightUnit,
         inventory: data.inventory,
-        images: JSON.stringify(data.images),
+        images: JSON.stringify(normalizedImages),
+        video: data.video?.trim() || null,
         status: data.status || "active",
       },
     });

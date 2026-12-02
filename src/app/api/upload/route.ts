@@ -4,23 +4,18 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { getCurrentUser } from "@/lib/session";
 import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  ALLOWED_VIDEO_MIME_TYPES,
   getContentTypeForFilename,
   getExtensionForMimeType,
   getUploadsDir,
+  isVideoMimeType,
 } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/avif",
-]);
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_VIDEO_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,22 +40,29 @@ export async function POST(request: NextRequest) {
     // Validate mime type (normalize casing, fall back to filename extension if browser leaves type blank)
     const normalizedMime =
       file.type?.toLowerCase() || getContentTypeForFilename(file.name) || "";
-    if (!ALLOWED_MIME_TYPES.has(normalizedMime)) {
+    const isImage = ALLOWED_IMAGE_MIME_TYPES.has(normalizedMime);
+    const isVideo = ALLOWED_VIDEO_MIME_TYPES.has(normalizedMime);
+
+    if (!isImage && !isVideo) {
       return NextResponse.json(
         {
           success: false,
-          error: "Invalid file type. Allowed formats: JPEG, PNG, WebP, GIF, AVIF",
+          error:
+            "Invalid file type. Allowed photos: JPEG, PNG, WebP, GIF, AVIF. Allowed videos: MP4, WebM, MOV.",
         },
         { status: 400 }
       );
     }
 
-    // Validate size
-    if (file.size > MAX_FILE_SIZE) {
+    // Validate size based on media type
+    const maxSize = isVideo ? MAX_VIDEO_FILE_SIZE : MAX_IMAGE_FILE_SIZE;
+    if (file.size > maxSize) {
       return NextResponse.json(
         {
           success: false,
-          error: "File size exceeds 10MB limit.",
+          error: isVideo
+            ? "Video file size exceeds 50MB limit."
+            : "Image file size exceeds 10MB limit.",
         },
         { status: 400 }
       );
@@ -88,6 +90,7 @@ export async function POST(request: NextRequest) {
       url: publicUrl,
       fileName,
       size: file.size,
+      mediaType: isVideoMimeType(normalizedMime) ? "video" : "image",
     });
   } catch (error: any) {
     console.error("Upload error:", error);

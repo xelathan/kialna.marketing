@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { switchRole, signOut } from "@/app/actions/auth";
 import { User, Shield, Crown, ShoppingBag, RefreshCw, LogOut, LogIn, UserPlus } from "lucide-react";
-import type { Language } from "./LanguageSwitcher";
+import { usePortalLanguage, type Language } from "./LanguageSwitcher";
 
 interface RoleSwitcherProps {
   currentUser: {
@@ -21,7 +21,14 @@ export default function RoleSwitcher({ currentUser, lang }: RoleSwitcherProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
-  const isVi = (lang ?? (currentUser?.role === "seller" ? "vi" : "en")) === "vi";
+  const portalRole: "seller" | "buyer" | "admin" =
+    currentUser?.role === "seller"
+      ? "seller"
+      : currentUser?.role === "admin" || currentUser?.role === "site_admin"
+      ? "admin"
+      : "buyer";
+  const { lang: portalLang } = usePortalLanguage(portalRole);
+  const isVi = (lang ?? portalLang) === "vi";
 
   const roles = [
     {

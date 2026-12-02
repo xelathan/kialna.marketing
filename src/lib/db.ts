@@ -50,6 +50,7 @@ const MIGRATION_STATEMENTS = [
   `ALTER TABLE "Product" ADD COLUMN "weightUnit" TEXT NOT NULL DEFAULT 'kg'`,
   `ALTER TABLE "Product" ADD COLUMN "priceCurrency" TEXT NOT NULL DEFAULT 'USD'`,
   `ALTER TABLE "Product" ADD COLUMN "details" TEXT`,
+  `ALTER TABLE "Product" ADD COLUMN "video" TEXT`,
   `ALTER TABLE "Order" ADD COLUMN "payoutStatus" TEXT NOT NULL DEFAULT 'unpaid'`,
   `ALTER TABLE "Order" ADD COLUMN "payoutMethod" TEXT`,
   `ALTER TABLE "Order" ADD COLUMN "payoutRef" TEXT`,
