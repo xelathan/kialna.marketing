@@ -34,9 +34,11 @@
     "eslint-config-next": "^16.4.6"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
     "deepmerge-ts": "^8.0.0",
+    "effect": "^3.22.6",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.5"
+      "minimatch": "^11.0.10"
     }
   },
   "optionalDependencies": {
