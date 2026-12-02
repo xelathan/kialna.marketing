@@ -842,7 +842,7 @@ export default function BuyerDashboard({
 
               return (
                 <div className="relative md:w-1/2 bg-surface-soft shrink-0 flex flex-col overflow-hidden">
-                  <div className="relative aspect-video md:aspect-auto md:flex-1 md:min-h-[360px] bg-surface-soft overflow-hidden">
+                  <div className="relative aspect-square md:aspect-auto md:flex-1 md:min-h-[360px] bg-surface-soft overflow-hidden flex items-center justify-center">
                     {activeItem.type === "video" ? (
                       <video
                         key={activeItem.url}
@@ -857,7 +857,7 @@ export default function BuyerDashboard({
                       <img
                         src={activeItem.url}
                         alt={selectedProduct.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain p-2"
                         onError={(e) => {
                           e.currentTarget.src = "/file.svg";
                         }}
@@ -879,7 +879,7 @@ export default function BuyerDashboard({
                           key={`${item.type}-${idx}`}
                           type="button"
                           onClick={() => setActiveMediaIndex(idx)}
-                          className={`relative h-14 w-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
+                          className={`relative h-14 w-14 rounded-xl overflow-hidden shrink-0 border-2 bg-surface-soft transition-all cursor-pointer ${
                             idx === safeIndex
                               ? "border-brand-primary ring-2 ring-brand-primary/25"
                               : "border-border-light hover:border-zinc-400"
@@ -896,7 +896,7 @@ export default function BuyerDashboard({
                             <img
                               src={item.url}
                               alt={`${selectedProduct.name} ${idx + 1}`}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-contain"
                               onError={(e) => {
                                 e.currentTarget.src = "/file.svg";
                               }}
