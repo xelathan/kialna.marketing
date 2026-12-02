@@ -119,6 +119,7 @@ export default function ProductForm({
 
   // Categories list
   const categories = [
+    "Beauty & Personal Care",
     "Crafts & Decor",
     "Coffee & Tea",
     "Specialty Foods",
@@ -897,8 +898,8 @@ export default function ProductForm({
               className="input-primary w-full min-h-[120px] py-3 rounded-xl resize-y text-xs leading-relaxed"
               placeholder={
                 isVi
-                  ? "Kích thước sản phẩm : 5.24 x 3.19 x 2.05 inches; 4.23 ounces\nNhà sản xuất : The Cocoon Original Vietnam\nXuất xứ : Việt Nam\nHạn sử dụng : 3 năm kể từ ngày sản xuất"
-                  : "Product Dimensions : 5.24 x 3.19 x 2.05 inches; 4.23 ounces\nManufacturer : The Cocoon Original Vietnam\nOrigin : Vietnam\nShelf Life : 3 years from manufacture date"
+                  ? "Số lượng trong hộp: 1\nLoại: Cà phê\nKhối lượng tịnh: 200g\nXuất xứ: Việt Nam"
+                  : "Number in Pack: 1\nStyle: Coffee\nServing Size: 200g\nCountry of Origin: Vietnam"
               }
               disabled={isPending}
             />

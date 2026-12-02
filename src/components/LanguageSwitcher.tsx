@@ -101,6 +101,7 @@ const CATEGORY_VI_MAP: Record<string, string> = {
   "Apparel & Textiles": "Thời trang & Dệt may",
   "Kitchen & Home": "Nhà bếp & Gia dụng",
   "Wellness & Lifestyle": "Sức khỏe & Đời sống",
+  "Beauty & Personal Care": "Làm đẹp & Chăm sóc cá nhân",
   "Beauty & Wellness": "Làm đẹp & Sức khỏe",
   General: "Tổng hợp",
 };

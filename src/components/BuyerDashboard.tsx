@@ -886,22 +886,31 @@ export default function BuyerDashboard({
                   <h3 className="text-xs font-bold text-ink uppercase tracking-wider">
                     {isVi ? "Thông số chi tiết sản phẩm" : "Product Details"}
                   </h3>
-                  <div className="flex flex-col gap-1.5 text-xs text-text-secondary leading-relaxed">
+                  <div className="flex flex-col gap-2 text-xs leading-relaxed">
                     {selectedProduct.details
                       .split(/\r?\n/)
                       .map((line: string) => line.trim())
                       .filter(Boolean)
                       .map((line: string, idx: number) => {
-                        const kvMatch = line.match(/^([^:]{1,60}?)\s*:\s+(.+)$/);
+                        const kvMatch =
+                          line.match(/^([^:]{1,60}?)\s*:\s+(.+)$/) ||
+                          line.match(/^(.+?)(?:\t+|\s{2,})(.+)$/);
                         if (kvMatch && !/^https?$/i.test(kvMatch[1].trim())) {
                           return (
-                            <div key={idx} className="flex flex-wrap gap-x-1.5">
-                              <span className="font-semibold text-ink">{kvMatch[1].trim()}:</span>
-                              <span>{kvMatch[2].trim()}</span>
+                            <div
+                              key={idx}
+                              className="grid grid-cols-[minmax(120px,42%)_1fr] gap-3 items-baseline"
+                            >
+                              <span className="text-text-secondary">{kvMatch[1].trim()}</span>
+                              <span className="font-medium text-ink">{kvMatch[2].trim()}</span>
                             </div>
                           );
                         }
-                        return <p key={idx}>{line}</p>;
+                        return (
+                          <p key={idx} className="text-text-secondary">
+                            {line}
+                          </p>
+                        );
                       })}
                   </div>
                 </div>
