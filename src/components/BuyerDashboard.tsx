@@ -68,7 +68,12 @@ export default function BuyerDashboard({
   const { lang, setLang } = usePortalLanguage("buyer");
   const isVi = lang === "vi";
   const [user, setUser] = useState(currentUser);
+  const [logoError, setLogoError] = useState(false);
   const [activeView, setActiveView] = useState<"browse" | "orders" | "profile">("browse");
+
+  useEffect(() => {
+    setLogoError(false);
+  }, [user.logo]);
   
   // Products and Filtering State
   const [products, setProducts] = useState(initialProducts);
@@ -345,11 +350,13 @@ export default function BuyerDashboard({
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light px-4 sm:px-6 lg:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 shrink-0">
-            {user.logo ? (
+            {user.logo && !logoError ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={user.logo}
                 alt={user.name}
                 className="h-9 w-9 rounded-full object-cover border border-border-light shadow-sm"
+                onError={() => setLogoError(true)}
               />
             ) : (
               <KialnaLogo size={36} />
@@ -527,12 +534,12 @@ export default function BuyerDashboard({
                       className="card-product group cursor-pointer"
                     >
                       {/* Thumbnail container on Soft Surface */}
-                      <div className="aspect-square bg-surface-soft overflow-hidden relative border-b border-border-light">
+                      <div className="aspect-square bg-surface-soft overflow-hidden relative border-b border-border-light flex items-center justify-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={imageUrl}
                           alt={p.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          className="w-full h-full object-contain p-1 group-hover:scale-105 transition-transform duration-300"
                           onError={(e) => {
                             e.currentTarget.src = "/file.svg";
                           }}
@@ -841,8 +848,8 @@ export default function BuyerDashboard({
               const activeItem = mediaItems[safeIndex];
 
               return (
-                <div className="relative md:w-1/2 bg-surface-soft shrink-0 flex flex-col overflow-hidden">
-                  <div className="relative aspect-square md:aspect-auto md:flex-1 md:min-h-[360px] bg-surface-soft overflow-hidden flex items-center justify-center">
+                <div className="relative md:w-1/2 bg-surface-soft shrink-0 flex flex-col min-h-0 overflow-hidden">
+                  <div className="relative w-full h-[300px] sm:h-[360px] md:h-auto md:flex-1 md:min-h-[380px] min-h-0 bg-surface-soft overflow-hidden">
                     {activeItem.type === "video" ? (
                       <video
                         key={activeItem.url}
@@ -850,14 +857,14 @@ export default function BuyerDashboard({
                         controls
                         playsInline
                         preload="metadata"
-                        className="w-full h-full object-contain bg-black"
+                        className="absolute inset-0 w-full h-full object-contain bg-black"
                       />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={activeItem.url}
                         alt={selectedProduct.name}
-                        className="w-full h-full object-contain p-2"
+                        className="absolute inset-0 w-full h-full object-contain p-3"
                         onError={(e) => {
                           e.currentTarget.src = "/file.svg";
                         }}

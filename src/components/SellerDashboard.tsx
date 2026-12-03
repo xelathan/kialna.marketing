@@ -61,7 +61,12 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
   const { lang, setLang } = usePortalLanguage("seller");
   const isVi = lang === "vi";
   const [user, setUser] = useState(currentUser);
+  const [logoError, setLogoError] = useState(false);
   const [activeTab, setActiveTab] = useState<"listings" | "orders" | "profile">("listings");
+
+  useEffect(() => {
+    setLogoError(false);
+  }, [user.logo]);
   const [products, setProducts] = useState(initialProducts);
   const [orders, setOrders] = useState(initialOrders);
 
@@ -143,11 +148,13 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light px-4 sm:px-6 lg:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 shrink-0">
-            {user.logo ? (
+            {user.logo && !logoError ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={user.logo}
                 alt={user.name}
                 className="h-9 w-9 rounded-full object-cover border border-border-light shadow-sm"
+                onError={() => setLogoError(true)}
               />
             ) : (
               <KialnaLogo size={36} />

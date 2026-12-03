@@ -71,6 +71,7 @@ export default function UserProfileCard({
   const [phone, setPhone] = useState(currentUser.phone || "");
   const [address, setAddress] = useState(currentUser.address || "");
   const [logo, setLogo] = useState<string | null>(currentUser.logo || null);
+  const [logoError, setLogoError] = useState(false);
   const [bankName, setBankName] = useState(currentUser.bankName || "Vietcombank (VCB)");
   const [bankAccountNumber, setBankAccountNumber] = useState(currentUser.bankAccountNumber || "");
   const [bankAccountName, setBankAccountName] = useState(
@@ -118,6 +119,7 @@ export default function UserProfileCard({
       }
 
       const uploadedUrl = data.url;
+      setLogoError(false);
       setLogo(uploadedUrl);
 
       // Save to database immediately
@@ -261,15 +263,13 @@ export default function UserProfileCard({
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-border-light overflow-hidden bg-surface-soft flex items-center justify-center cursor-pointer shadow-sm relative transition-transform active:scale-95 group-hover:border-brand-primary"
             title="Click to upload logo"
           >
-            {logo ? (
+            {logo && !logoError ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={logo}
                 alt={name || "Profile logo"}
                 className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
+                onError={() => setLogoError(true)}
               />
             ) : (
               <span className="text-3xl font-extrabold text-ink select-none">
