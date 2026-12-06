@@ -2,6 +2,7 @@
 
 import { useState, useRef, useTransition } from "react";
 import { updateUserProfile, signOut } from "@/app/actions/auth";
+import ConfirmDialog from "./ConfirmDialog";
 import {
   Camera,
   Upload,
@@ -81,6 +82,7 @@ export default function UserProfileCard({
   const [isUploadingQr, setIsUploadingQr] = useState(false);
 
   const [isUploading, setIsUploading] = useState(false);
+  const [confirmRemoveLogoOpen, setConfirmRemoveLogoOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -142,9 +144,11 @@ export default function UserProfileCard({
     }
   };
 
-  const handleRemoveLogo = async () => {
-    if (!confirm("Are you sure you want to remove your logo?")) return;
+  const handleRemoveLogo = () => {
+    setConfirmRemoveLogoOpen(true);
+  };
 
+  const handleConfirmRemoveLogo = async () => {
     setIsUploading(true);
     setStatusMessage(null);
 
@@ -153,7 +157,10 @@ export default function UserProfileCard({
       if (updateRes.success && updateRes.user) {
         setLogo(null);
         onUserUpdate?.(updateRes.user);
-        setStatusMessage({ type: "success", text: "Logo removed successfully." });
+        setStatusMessage({
+          type: "success",
+          text: isVi ? "Đã xóa logo thành công." : "Logo removed successfully.",
+        });
       } else {
         throw new Error(updateRes.error || "Failed to remove logo.");
       }
@@ -161,6 +168,7 @@ export default function UserProfileCard({
       setStatusMessage({ type: "error", text: err.message || "Failed to remove logo." });
     } finally {
       setIsUploading(false);
+      setConfirmRemoveLogoOpen(false);
     }
   };
 
@@ -642,6 +650,25 @@ export default function UserProfileCard({
           <span>{isVi ? "Đăng xuất tài khoản" : "Sign Out of Account"}</span>
         </button>
       </div>
+
+      {/* Confirmation Dialog for Removing Logo */}
+      <ConfirmDialog
+        open={confirmRemoveLogoOpen}
+        variant="danger"
+        title={isVi ? "Xóa ảnh đại diện / logo?" : "Remove profile logo?"}
+        description={
+          isVi
+            ? "Bạn có chắc chắn muốn xóa ảnh đại diện / logo hiện tại khỏi hồ sơ của bạn không?"
+            : "Are you sure you want to remove your current logo from your profile?"
+        }
+        confirmLabel={isVi ? "Xác nhận xóa" : "Yes, Remove"}
+        cancelLabel={isVi ? "Hủy" : "Cancel"}
+        isLoading={isUploading}
+        onConfirm={handleConfirmRemoveLogo}
+        onCancel={() => {
+          if (!isUploading) setConfirmRemoveLogoOpen(false);
+        }}
+      />
     </div>
   );
 }

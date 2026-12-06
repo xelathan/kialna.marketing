@@ -66,7 +66,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     );
 
     const user = rows[0];
-    if (!user || user.status === "disabled") return null;
+    if (!user || user.status === "disabled" || user.status === "suspended") return null;
 
     return {
       id: user.id,

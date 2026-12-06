@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/lib/session";
 import { getSellerProducts, getSellerOrders } from "@/app/actions/products";
-import { getAdminOrders, getAllAdminProducts, getHubAdmins, getPlatformFees } from "@/app/actions/admin";
+import { getAdminOrders, getAllAdminProducts, getHubAdmins, getMarketplaceUsers, getPlatformFees } from "@/app/actions/admin";
 import SellerDashboard from "@/components/SellerDashboard";
 import BuyerDashboard from "@/components/BuyerDashboard";
 import AdminDashboard from "@/components/AdminDashboard";
@@ -264,7 +264,12 @@ export default async function Home() {
   // Route: Buyer Interface (Phase 3)
   if (user.role === "buyer") {
     const rawProducts = await prisma.product.findMany({
-      where: { status: "active" },
+      where: {
+        status: "active",
+        seller: {
+          status: "active",
+        },
+      },
       orderBy: { createdAt: "desc" },
     });
     const feeRows: any[] = await prisma.$queryRawUnsafe(
@@ -297,11 +302,16 @@ export default async function Home() {
       user.role === "site_admin" ? await getAllAdminProducts() : { success: true, products: [] };
     const hubAdminsResult =
       user.role === "site_admin" ? await getHubAdmins() : { success: true, hubAdmins: [] };
+    const marketplaceUsersResult =
+      user.role === "site_admin"
+        ? await getMarketplaceUsers()
+        : { success: true, users: [] };
     const feesResult = await getPlatformFees();
 
     const orders = ordersResult.success ? ordersResult.orders : [];
     const products = productsResult.success ? productsResult.products : [];
     const hubAdmins = hubAdminsResult.success ? hubAdminsResult.hubAdmins : [];
+    const marketplaceUsers = marketplaceUsersResult.success ? marketplaceUsersResult.users : [];
     const fees = {
       shipping: feesResult.shipping ?? 120000,
       packaging: feesResult.packaging ?? 30000,
@@ -313,6 +323,7 @@ export default async function Home() {
         initialOrders={orders || []}
         initialProducts={products || []}
         initialHubAdmins={hubAdmins || []}
+        initialMarketplaceUsers={marketplaceUsers || []}
         initialFees={fees}
         currentUser={user}
       />

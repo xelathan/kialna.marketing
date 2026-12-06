@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   updateOrderStatus,
@@ -15,6 +15,8 @@ import {
 } from "@/app/actions/admin";
 import RoleSwitcher from "./RoleSwitcher";
 import KialnaLogo from "./KialnaLogo";
+import UserManagementTab, { type MarketplaceUserSummary } from "./UserManagementTab";
+import ConfirmDialog from "./ConfirmDialog";
 import { formatProductBasePrice, formatProductWeight } from "@/lib/weight";
 import LanguageToggle, {
   usePortalLanguage,
@@ -77,6 +79,7 @@ interface AdminDashboardProps {
   initialOrders: any[];
   initialProducts?: any[];
   initialHubAdmins?: any[];
+  initialMarketplaceUsers?: MarketplaceUserSummary[];
   initialFees: {
     shipping: number;
     packaging: number;
@@ -103,6 +106,7 @@ export default function AdminDashboard({
   initialOrders,
   initialProducts = [],
   initialHubAdmins = [],
+  initialMarketplaceUsers = [],
   initialFees,
   currentUser,
 }: AdminDashboardProps) {
@@ -111,10 +115,25 @@ export default function AdminDashboard({
   const isVi = lang === "vi";
   const isSiteAdmin = currentUser.role === "site_admin";
 
-  const [activeTab, setActiveTab] = useState<"orders" | "listings" | "hub_admins">("orders");
+  const [activeTab, setActiveTab] = useState<"orders" | "listings" | "users" | "hub_admins">("orders");
   const [orders, setOrders] = useState<any[]>(initialOrders);
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [hubAdmins, setHubAdmins] = useState<any[]>(initialHubAdmins);
+  const [marketplaceUsers, setMarketplaceUsers] = useState<MarketplaceUserSummary[]>(
+    initialMarketplaceUsers
+  );
+
+  useEffect(() => {
+    setOrders(initialOrders);
+  }, [initialOrders]);
+
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
+
+  useEffect(() => {
+    setMarketplaceUsers(initialMarketplaceUsers);
+  }, [initialMarketplaceUsers]);
 
   // Hub Admin Management State (Site Admin only)
   const [isCreatingHubAdmin, setIsCreatingHubAdmin] = useState(false);
@@ -125,7 +144,10 @@ export default function AdminDashboard({
   const [newAdminAddress, setNewAdminAddress] = useState("Saigon Hub");
   const [hubAdminFormError, setHubAdminFormError] = useState("");
   const [actioningHubAdminId, setActioningHubAdminId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [pendingHubAdminAction, setPendingHubAdminAction] = useState<{
+    type: "disable" | "enable" | "delete";
+    admin: any;
+  } | null>(null);
 
   // Edit Hub Admin State
   const [editingHubAdminId, setEditingHubAdminId] = useState<string | null>(null);
@@ -475,6 +497,7 @@ export default function AdminDashboard({
             (isVi ? "Không thể cập nhật trạng thái tài khoản." : "Failed to update Hub Admin status.")
         );
       }
+      setPendingHubAdminAction(null);
       setActioningHubAdminId(null);
     });
   };
@@ -485,13 +508,13 @@ export default function AdminDashboard({
       const res = await deleteHubAdmin(hubAdminId);
       if (res.success) {
         setHubAdmins((prev) => prev.filter((a) => a.id !== hubAdminId));
-        setConfirmDeleteId(null);
         router.refresh();
       } else {
         alert(
           res.error || (isVi ? "Không thể xóa tài khoản Hub Admin." : "Failed to delete Hub Admin account.")
         );
       }
+      setPendingHubAdminAction(null);
       setActioningHubAdminId(null);
     });
   };
@@ -504,7 +527,7 @@ export default function AdminDashboard({
     setEditAdminAddress(adminUser.address || "");
     setEditAdminPassword("");
     setEditAdminError("");
-    setConfirmDeleteId(null);
+    setPendingHubAdminAction(null);
   };
 
   const handleSaveEditHubAdmin = (e: React.FormEvent, hubAdminId: string) => {
@@ -669,9 +692,9 @@ export default function AdminDashboard({
                 </span>
               </button>
               <button
-                onClick={() => setActiveTab("hub_admins")}
+                onClick={() => setActiveTab("users")}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === "hub_admins"
+                  activeTab === "users"
                     ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
                     : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
                 }`}
@@ -679,7 +702,22 @@ export default function AdminDashboard({
                 <Users className="h-3.5 w-3.5" />
                 <span>
                   {isVi
-                    ? `Tài khoản Hub Admin (${hubAdmins.length})`
+                    ? `Người dùng (${marketplaceUsers.length})`
+                    : `Users (${marketplaceUsers.length})`}
+                </span>
+              </button>
+              <button
+                onClick={() => setActiveTab("hub_admins")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === "hub_admins"
+                    ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
+                    : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
+                }`}
+              >
+                <Shield className="h-3.5 w-3.5" />
+                <span>
+                  {isVi
+                    ? `Hub Admin (${hubAdmins.length})`
                     : `Hub Admins (${hubAdmins.length})`}
                 </span>
               </button>
@@ -819,6 +857,14 @@ export default function AdminDashboard({
               {isVi ? `Sản phẩm (${products.length})` : `Listings (${products.length})`}
             </button>
             <button
+              onClick={() => setActiveTab("users")}
+              className={`flex-1 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                activeTab === "users" ? "bg-[#164e63] text-white" : "text-text-secondary"
+              }`}
+            >
+              {isVi ? `Người dùng (${marketplaceUsers.length})` : `Users (${marketplaceUsers.length})`}
+            </button>
+            <button
               onClick={() => setActiveTab("hub_admins")}
               className={`flex-1 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 activeTab === "hub_admins" ? "bg-[#164e63] text-white" : "text-text-secondary"
@@ -829,7 +875,15 @@ export default function AdminDashboard({
           </div>
         )}
 
-        {isSiteAdmin && activeTab === "hub_admins" ? (
+        {isSiteAdmin && activeTab === "users" ? (
+          /* TAB: SELLERS & BUYERS ACCOUNT MANAGEMENT (SITE ADMIN ONLY) */
+          <UserManagementTab
+            users={marketplaceUsers}
+            onUsersChange={setMarketplaceUsers}
+            onDataMutated={() => router.refresh()}
+            lang={lang}
+          />
+        ) : isSiteAdmin && activeTab === "hub_admins" ? (
           /* TAB 3: HUB ADMIN ACCOUNT MANAGEMENT (SITE ADMIN ONLY) */
           <div className="flex flex-col gap-5 animate-in fade-in duration-200">
             <div className="bg-surface-soft/70 border border-border-light rounded-[24px] p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -1012,7 +1066,6 @@ export default function AdminDashboard({
                 {hubAdmins.map((adminUser) => {
                   const isDisabled = adminUser.status === "disabled";
                   const isBusy = actioningHubAdminId === adminUser.id && isPending;
-                  const isConfirmingDelete = confirmDeleteId === adminUser.id;
                   const isEditingThis = editingHubAdminId === adminUser.id;
 
                   return (
@@ -1231,7 +1284,10 @@ export default function AdminDashboard({
                             type="button"
                             disabled={isBusy}
                             onClick={() =>
-                              handleToggleHubAdminStatus(adminUser.id, adminUser.status || "active")
+                              setPendingHubAdminAction({
+                                type: isDisabled ? "enable" : "disable",
+                                admin: adminUser,
+                              })
                             }
                             className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
                               isDisabled
@@ -1257,39 +1313,21 @@ export default function AdminDashboard({
                             </span>
                           </button>
 
-                          {/* Delete Account Button with Inline Confirmation */}
-                          {isConfirmingDelete ? (
-                            <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-full px-2.5 py-1">
-                              <span className="text-[11px] font-bold text-red-700">
-                                {isVi ? "Xác nhận xóa?" : "Confirm delete?"}
-                              </span>
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => handleDeleteHubAdmin(adminUser.id)}
-                                className="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold hover:bg-red-700 cursor-pointer"
-                              >
-                                {isVi ? "Xóa" : "Yes, Delete"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(null)}
-                                className="px-2 py-0.5 rounded-full text-[11px] font-semibold text-text-secondary hover:text-ink cursor-pointer"
-                              >
-                                {isVi ? "Hủy" : "Cancel"}
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => setConfirmDeleteId(adminUser.id)}
-                              className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition-all flex items-center gap-1.5 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              <span>{isVi ? "Xóa" : "Delete"}</span>
-                            </button>
-                          )}
+                          {/* Delete Account Button (opens ConfirmDialog) */}
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
+                              setPendingHubAdminAction({
+                                type: "delete",
+                                admin: adminUser,
+                              })
+                            }
+                            className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition-all flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>{isVi ? "Xóa" : "Delete"}</span>
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -2254,6 +2292,80 @@ export default function AdminDashboard({
           </div>
         </div>
       )}
+
+      {/* Confirmation Dialog for Hub Admin Disable / Enable / Delete */}
+      <ConfirmDialog
+        open={Boolean(pendingHubAdminAction)}
+        variant={
+          pendingHubAdminAction?.type === "delete"
+            ? "danger"
+            : pendingHubAdminAction?.type === "disable"
+            ? "warning"
+            : "success"
+        }
+        title={
+          pendingHubAdminAction?.type === "delete"
+            ? isVi
+              ? `Xóa tài khoản Hub Admin "${pendingHubAdminAction.admin.name}"?`
+              : `Delete Hub Admin "${pendingHubAdminAction.admin.name}"?`
+            : pendingHubAdminAction?.type === "disable"
+            ? isVi
+              ? `Vô hiệu hóa Hub Admin "${pendingHubAdminAction.admin.name}"?`
+              : `Disable Hub Admin "${pendingHubAdminAction.admin.name}"?`
+            : pendingHubAdminAction
+            ? isVi
+              ? `Kích hoạt lại Hub Admin "${pendingHubAdminAction.admin.name}"?`
+              : `Re-enable Hub Admin "${pendingHubAdminAction.admin.name}"?`
+            : ""
+        }
+        description={
+          pendingHubAdminAction?.type === "delete"
+            ? isVi
+              ? `Tài khoản Hub Admin (${pendingHubAdminAction.admin.email}) sẽ bị xóa vĩnh viễn và không thể đăng nhập lại.`
+              : `This Hub Admin account (${pendingHubAdminAction.admin.email}) will be permanently removed and lose all hub access.`
+            : pendingHubAdminAction?.type === "disable"
+            ? isVi
+              ? `Tài khoản Hub Admin (${pendingHubAdminAction.admin.email}) sẽ bị đăng xuất và tạm khóa quyền truy cập cho đến khi được kích hoạt lại.`
+              : `This Hub Admin (${pendingHubAdminAction.admin.email}) will be signed out and blocked from accessing the hub until re-enabled.`
+            : pendingHubAdminAction
+            ? isVi
+              ? `Tài khoản Hub Admin (${pendingHubAdminAction.admin.email}) sẽ được khôi phục quyền đăng nhập và vận hành.`
+              : `This Hub Admin (${pendingHubAdminAction.admin.email}) will regain access to the Saigon Hub console.`
+            : ""
+        }
+        warningNote={
+          isVi
+            ? "Hành động này là vĩnh viễn và không thể hoàn tác."
+            : "This action is permanent and cannot be undone."
+        }
+        confirmLabel={
+          pendingHubAdminAction?.type === "delete"
+            ? isVi
+              ? "Xác nhận xóa"
+              : "Yes, Delete"
+            : pendingHubAdminAction?.type === "disable"
+            ? isVi
+              ? "Xác nhận vô hiệu hóa"
+              : "Yes, Disable"
+            : isVi
+            ? "Xác nhận kích hoạt"
+            : "Yes, Enable"
+        }
+        cancelLabel={isVi ? "Hủy" : "Cancel"}
+        isLoading={isPending}
+        onCancel={() => setPendingHubAdminAction(null)}
+        onConfirm={() => {
+          if (!pendingHubAdminAction) return;
+          if (pendingHubAdminAction.type === "delete") {
+            handleDeleteHubAdmin(pendingHubAdminAction.admin.id);
+          } else {
+            handleToggleHubAdminStatus(
+              pendingHubAdminAction.admin.id,
+              pendingHubAdminAction.admin.status || "active"
+            );
+          }
+        }}
+      />
 
       {/* 5. Role Switcher Widget */}
       <RoleSwitcher currentUser={currentUser} lang={lang} />

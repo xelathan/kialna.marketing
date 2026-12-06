@@ -36,6 +36,13 @@ export async function signIn(formData: { email: string; password?: string }) {
       };
     }
 
+    if (user.status === "suspended") {
+      return {
+        success: false,
+        error: "This account has been suspended by the Site Admin. Please contact support.",
+      };
+    }
+
     // If user has a passwordHash, verify it
     if (user.passwordHash) {
       if (!password) {
@@ -144,7 +151,7 @@ export async function switchRole(role: string) {
     const activeRows: any[] = await prisma.$queryRawUnsafe(
       `SELECT id, role, status, name, email, phone, address
        FROM "User"
-       WHERE role = ? AND (status IS NULL OR status != 'disabled')
+       WHERE role = ? AND (status IS NULL OR status NOT IN ('disabled', 'suspended'))
        LIMIT 1`,
       role
     );

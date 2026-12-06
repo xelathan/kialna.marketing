@@ -6,6 +6,7 @@ import { deleteProduct, toggleProductStatus } from "@/app/actions/products";
 import RoleSwitcher from "./RoleSwitcher";
 import UserProfileCard from "./UserProfileCard";
 import KialnaLogo from "./KialnaLogo";
+import ConfirmDialog from "./ConfirmDialog";
 import { formatProductBasePrice, formatProductWeight } from "@/lib/weight";
 import LanguageToggle, {
   usePortalLanguage,
@@ -81,6 +82,7 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
   const [filterStatus, setFilterStatus] = useState<"all" | "active" | "draft" | "out_of_stock">("all");
   const [isPending, startTransition] = useTransition();
   const [actioningId, setActioningId] = useState<string | null>(null);
+  const [pendingDeleteProduct, setPendingDeleteProduct] = useState<{ id: string; name: string } | null>(null);
 
   const translateOrderStatus = (st: string) => translateStatusHelper(st, lang);
 
@@ -120,15 +122,9 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
     });
   };
 
-  const handleDeleteProduct = (id: string) => {
-    if (
-      !confirm(
-        isVi
-          ? "Bạn có chắc chắn muốn xóa sản phẩm này không? Hành động này không thể hoàn tác."
-          : "Are you sure you want to delete this listing? This action cannot be undone."
-      )
-    )
-      return;
+  const handleConfirmDeleteProduct = () => {
+    if (!pendingDeleteProduct) return;
+    const id = pendingDeleteProduct.id;
 
     setActioningId(id);
     startTransition(async () => {
@@ -138,6 +134,7 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
       } else {
         alert(result.error || (isVi ? "Không thể xóa sản phẩm" : "Failed to delete product"));
       }
+      setPendingDeleteProduct(null);
       setActioningId(null);
     });
   };
@@ -417,7 +414,12 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
                         </button>
 
                         <button
-                          onClick={() => handleDeleteProduct(p.id)}
+                          onClick={() =>
+                            setPendingDeleteProduct({
+                              id: p.id,
+                              name: isVi ? translateProductName(p.name, "vi") : p.name,
+                            })
+                          }
                           disabled={isPending}
                           className="p-1.5 text-text-secondary hover:text-red-500 transition-colors hover:bg-surface-soft rounded-full cursor-pointer"
                           title={isVi ? "Xóa sản phẩm" : "Delete product"}
@@ -774,6 +776,36 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
           <span className="text-[10px] font-medium">{isVi ? "Hồ sơ" : "Profile"}</span>
         </button>
       </nav>
+
+      {/* Confirmation Dialog for Deleting a Product Listing */}
+      <ConfirmDialog
+        open={Boolean(pendingDeleteProduct)}
+        variant="danger"
+        title={
+          pendingDeleteProduct
+            ? isVi
+              ? `Xóa sản phẩm "${pendingDeleteProduct.name}"?`
+              : `Delete listing "${pendingDeleteProduct.name}"?`
+            : ""
+        }
+        description={
+          isVi
+            ? "Bạn có chắc chắn muốn xóa sản phẩm này khỏi danh mục bán hàng không?"
+            : "Are you sure you want to delete this product listing from your store?"
+        }
+        warningNote={
+          isVi
+            ? "Hành động này không thể hoàn tác. Sản phẩm sẽ bị xóa vĩnh viễn."
+            : "This action cannot be undone. The listing will be permanently removed."
+        }
+        confirmLabel={isVi ? "Xác nhận xóa" : "Yes, Delete"}
+        cancelLabel={isVi ? "Hủy" : "Cancel"}
+        isLoading={Boolean(pendingDeleteProduct && actioningId === pendingDeleteProduct.id && isPending)}
+        onConfirm={handleConfirmDeleteProduct}
+        onCancel={() => {
+          if (!isPending) setPendingDeleteProduct(null);
+        }}
+      />
 
       {/* Inject testing RoleSwitcher widget at the bottom right */}
       <RoleSwitcher currentUser={user} lang={lang} />
