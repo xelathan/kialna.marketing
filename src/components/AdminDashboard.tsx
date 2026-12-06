@@ -617,89 +617,184 @@ export default function AdminDashboard({
   return (
     <div className="flex flex-col min-h-screen bg-white dark:bg-zinc-950 font-sans pb-12 text-text-primary">
       {/* 1. Top Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light px-4 sm:px-6 lg:px-8 py-3.5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <KialnaLogo size={36} />
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold text-ink tracking-tight leading-tight">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light px-4 sm:px-6 lg:px-8 py-3">
+        <div className="max-w-7xl mx-auto flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="shrink-0">
+                <KialnaLogo size={34} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="text-sm sm:text-base font-bold text-ink tracking-tight leading-tight truncate">
+                    {isSiteAdmin
+                      ? isVi
+                        ? "Quản trị Kialna"
+                        : "Kialna Site Admin"
+                      : "Kialna Saigon Hub"}
+                  </h1>
+                  <span
+                    className={`hidden sm:inline-flex shrink-0 text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider border whitespace-nowrap ${
+                      isSiteAdmin
+                        ? "bg-amber-100 text-amber-800 border-amber-300"
+                        : "bg-cyan-50 text-[#164e63] border-cyan-200"
+                    }`}
+                  >
+                    {isSiteAdmin
+                      ? isVi
+                        ? "QUYỀN CAO NHẤT"
+                        : "SUPERADMIN"
+                      : "HUB ADMIN"}
+                  </span>
+                </div>
+                <p className="hidden sm:block text-[10px] text-text-secondary font-medium tracking-wide leading-none mt-0.5 truncate max-w-[230px] xl:max-w-[250px]">
                   {isSiteAdmin
                     ? isVi
-                      ? "Quản trị Hệ thống Kialna (Site Admin)"
-                      : "Kialna Site Admin"
+                      ? "Giám sát Toàn sàn & Saigon Hub"
+                      : "Platform Oversight & Saigon Hub"
                     : isVi
-                    ? "Kialna Saigon Hub"
-                    : "Kialna Saigon Hub"}
-                </h1>
-                <span
-                  className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider border ${
-                    isSiteAdmin
-                      ? "bg-amber-100 text-amber-800 border-amber-300"
-                      : "bg-cyan-50 text-[#164e63] border-cyan-200"
+                    ? "Vận hành Saigon Hub & Xuất khẩu"
+                    : "Saigon Hub Logistics & Export"}
+                </p>
+              </div>
+            </div>
+
+            {/* Desktop Inline Navigation Switcher (xl+ where all 3 sections fit on 1 row cleanly) */}
+            {isSiteAdmin && (
+              <div className="hidden xl:flex items-center gap-1 bg-surface-soft p-1 rounded-full border border-border-light shrink-0">
+                <button
+                  onClick={() => setActiveTab("orders")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                    activeTab === "orders"
+                      ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
+                      : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
                   }`}
                 >
-                  {isSiteAdmin
-                    ? isVi
-                      ? "QUYỀN CAO NHẤT"
-                      : "SUPERADMIN"
-                    : isVi
-                    ? "HUB ADMIN"
-                    : "HUB ADMIN"}
-                </span>
+                  <Truck className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {isVi ? `Đơn hàng (${orders.length})` : `Orders (${orders.length})`}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setActiveTab("listings")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                    activeTab === "listings"
+                      ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
+                      : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
+                  }`}
+                >
+                  <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {isVi
+                      ? `Sản phẩm & Phí (${products.length})`
+                      : `Listings & Fees (${products.length})`}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setActiveTab("users")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                    activeTab === "users"
+                      ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
+                      : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
+                  }`}
+                >
+                  <Users className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {isVi
+                      ? `Người dùng (${marketplaceUsers.length})`
+                      : `Users (${marketplaceUsers.length})`}
+                  </span>
+                </button>
+                <button
+                  onClick={() => setActiveTab("hub_admins")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                    activeTab === "hub_admins"
+                      ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
+                      : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
+                  }`}
+                >
+                  <Shield className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {isVi
+                      ? `Hub Admin (${hubAdmins.length})`
+                      : `Hub Admins (${hubAdmins.length})`}
+                  </span>
+                </button>
               </div>
-              <p className="text-[10px] text-text-secondary font-medium tracking-wide leading-none mt-0.5">
-                {isSiteAdmin
-                  ? isVi
-                    ? "Giám sát Toàn sàn, Phí Dịch vụ Sản phẩm & Điều hành Saigon Hub"
-                    : "Full Platform Oversight, Listing Service Fees & Saigon Hub Logistics"
-                  : isVi
-                  ? "Vận hành Saigon Hub & Xuất khẩu Quốc tế"
-                  : "Saigon Hub Logistics & Global Export"}
-              </p>
+            )}
+
+            <div className="flex items-center gap-2 shrink-0">
+              <LanguageToggle lang={lang} onChange={setLang} />
+
+              <button
+                onClick={() => setIsFeeModalOpen(true)}
+                className="btn-secondary rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                title={isVi ? "Cấu hình Phí Vận chuyển & Dịch vụ" : "Configure Platform Fees"}
+              >
+                <Settings className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">
+                  {isVi ? "Cấu hình Phí" : "Fee Settings"}
+                </span>
+              </button>
+
+              <button
+                onClick={async () => {
+                  try {
+                    const { signOut } = await import("@/app/actions/auth");
+                    await signOut();
+                  } catch {
+                    await fetch("/api/auth/signout", { method: "POST" });
+                  } finally {
+                    window.location.href = "/login";
+                  }
+                }}
+                className="p-2 text-text-secondary hover:text-ink hover:bg-surface-soft rounded-full transition-colors shrink-0 cursor-pointer"
+                title={isVi ? "Đăng xuất" : "Sign Out"}
+                aria-label="Sign Out"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
             </div>
           </div>
 
-          {/* Navigation Switcher: Orders Pipeline vs Listings & Service Fees vs Hub Admins (Site Admin Only) */}
+          {/* Mobile & Tablet Second-Row Tab Bar (< xl) so nothing ever overflows or wraps */}
           {isSiteAdmin && (
-            <div className="hidden md:flex items-center gap-1 bg-surface-soft p-1 rounded-full border border-border-light">
+            <div className="flex xl:hidden items-center gap-1 bg-surface-soft p-1 rounded-full border border-border-light overflow-x-auto">
               <button
                 onClick={() => setActiveTab("orders")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`flex-1 justify-center px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                   activeTab === "orders"
                     ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
                     : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
                 }`}
               >
-                <Truck className="h-3.5 w-3.5" />
-                <span>
-                  {isVi ? `Đơn hàng & Hub (${orders.length})` : `Orders & Hub (${orders.length})`}
-                </span>
+                <Truck className="h-3.5 w-3.5 shrink-0" />
+                <span>{isVi ? `Đơn hàng (${orders.length})` : `Orders (${orders.length})`}</span>
               </button>
               <button
                 onClick={() => setActiveTab("listings")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`flex-1 justify-center px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                   activeTab === "listings"
                     ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
                     : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
                 }`}
               >
-                <ShoppingBag className="h-3.5 w-3.5" />
+                <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   {isVi
                     ? `Sản phẩm & Phí (${products.length})`
-                    : `Listings & Service Fees (${products.length})`}
+                    : `Listings & Fees (${products.length})`}
                 </span>
               </button>
               <button
                 onClick={() => setActiveTab("users")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`flex-1 justify-center px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                   activeTab === "users"
                     ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
                     : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
                 }`}
               >
-                <Users className="h-3.5 w-3.5" />
+                <Users className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   {isVi
                     ? `Người dùng (${marketplaceUsers.length})`
@@ -708,13 +803,13 @@ export default function AdminDashboard({
               </button>
               <button
                 onClick={() => setActiveTab("hub_admins")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`flex-1 justify-center px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                   activeTab === "hub_admins"
                     ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
                     : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
                 }`}
               >
-                <Shield className="h-3.5 w-3.5" />
+                <Shield className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   {isVi
                     ? `Hub Admin (${hubAdmins.length})`
@@ -723,39 +818,6 @@ export default function AdminDashboard({
               </button>
             </div>
           )}
-
-          <div className="flex items-center gap-2">
-            <LanguageToggle lang={lang} onChange={setLang} />
-
-            <button
-              onClick={() => setIsFeeModalOpen(true)}
-              className="btn-secondary rounded-full px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-              title={isVi ? "Cấu hình Phí Vận chuyển & Dịch vụ" : "Configure Platform Fees"}
-            >
-              <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">
-                {isVi ? "Cấu hình Phí" : "Fee Settings"}
-              </span>
-            </button>
-
-            <button
-              onClick={async () => {
-                try {
-                  const { signOut } = await import("@/app/actions/auth");
-                  await signOut();
-                } catch {
-                  await fetch("/api/auth/signout", { method: "POST" });
-                } finally {
-                  window.location.href = "/login";
-                }
-              }}
-              className="p-2 text-text-secondary hover:text-ink hover:bg-surface-soft rounded-full transition-colors cursor-pointer"
-              title="Sign Out"
-              aria-label="Sign Out"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
         </div>
       </header>
 
@@ -836,44 +898,6 @@ export default function AdminDashboard({
           </div>
           <Truck className="h-16 w-16 text-white/10 absolute right-6 bottom-4 pointer-events-none" />
         </div>
-
-        {/* Mobile Tab Switcher (Site Admin Only) */}
-        {isSiteAdmin && (
-          <div className="flex md:hidden items-center gap-1.5 bg-surface-soft p-1 rounded-full border border-border-light">
-            <button
-              onClick={() => setActiveTab("orders")}
-              className={`flex-1 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "orders" ? "bg-[#164e63] text-white" : "text-text-secondary"
-              }`}
-            >
-              {isVi ? `Đơn hàng (${orders.length})` : `Orders (${orders.length})`}
-            </button>
-            <button
-              onClick={() => setActiveTab("listings")}
-              className={`flex-1 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "listings" ? "bg-[#164e63] text-white" : "text-text-secondary"
-              }`}
-            >
-              {isVi ? `Sản phẩm (${products.length})` : `Listings (${products.length})`}
-            </button>
-            <button
-              onClick={() => setActiveTab("users")}
-              className={`flex-1 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "users" ? "bg-[#164e63] text-white" : "text-text-secondary"
-              }`}
-            >
-              {isVi ? `Người dùng (${marketplaceUsers.length})` : `Users (${marketplaceUsers.length})`}
-            </button>
-            <button
-              onClick={() => setActiveTab("hub_admins")}
-              className={`flex-1 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                activeTab === "hub_admins" ? "bg-[#164e63] text-white" : "text-text-secondary"
-              }`}
-            >
-              {isVi ? `Hub Admin (${hubAdmins.length})` : `Hub Admins (${hubAdmins.length})`}
-            </button>
-          </div>
-        )}
 
         {isSiteAdmin && activeTab === "users" ? (
           /* TAB: SELLERS & BUYERS ACCOUNT MANAGEMENT (SITE ADMIN ONLY) */
