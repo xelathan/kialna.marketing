@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { switchRole, signOut } from "@/app/actions/auth";
+import { switchRole, signOut, getRoleCounts } from "@/app/actions/auth";
 import { User, Shield, Crown, ShoppingBag, RefreshCw, LogOut, LogIn, UserPlus } from "lucide-react";
 import { usePortalLanguage, type Language } from "./LanguageSwitcher";
 
@@ -15,12 +15,53 @@ interface RoleSwitcherProps {
     email: string;
   } | null;
   lang?: Language;
+  roleCounts?: {
+    admin?: number;
+    seller?: number;
+    buyer?: number;
+  };
 }
 
-export default function RoleSwitcher({ currentUser, lang }: RoleSwitcherProps) {
+export default function RoleSwitcher({ currentUser, lang, roleCounts }: RoleSwitcherProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
+  const [counts, setCounts] = useState<{ admin?: number; seller?: number; buyer?: number }>({
+    admin: roleCounts?.admin,
+    seller: roleCounts?.seller,
+    buyer: roleCounts?.buyer,
+  });
+
+  useEffect(() => {
+    if (
+      roleCounts?.admin !== undefined ||
+      roleCounts?.seller !== undefined ||
+      roleCounts?.buyer !== undefined
+    ) {
+      setCounts({
+        admin: roleCounts?.admin,
+        seller: roleCounts?.seller,
+        buyer: roleCounts?.buyer,
+      });
+    }
+  }, [roleCounts?.admin, roleCounts?.seller, roleCounts?.buyer]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    getRoleCounts().then((res) => {
+      if (!cancelled && res.success) {
+        setCounts({
+          admin: res.adminCount,
+          seller: res.sellerCount,
+          buyer: res.buyerCount,
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
   const portalRole: "seller" | "buyer" | "admin" =
     currentUser?.role === "seller"
       ? "seller"
@@ -134,23 +175,31 @@ export default function RoleSwitcher({ currentUser, lang }: RoleSwitcherProps) {
             {roles.map((r) => {
               const Icon = r.icon;
               const isActive = currentUser?.role === r.name;
+              const roleCount =
+                r.name === "admin"
+                  ? counts.admin
+                  : r.name === "seller"
+                  ? counts.seller
+                  : r.name === "buyer"
+                  ? counts.buyer
+                  : undefined;
               return (
                 <button
                   key={r.name}
                   onClick={() => handleRoleSwitch(r.name)}
                   disabled={isPending}
-                  className={`w-full flex items-center justify-between p-3 rounded-[18px] text-left transition-all border ${
+                  className={`w-full flex items-center justify-between gap-2 p-3 rounded-[18px] text-left transition-all border ${
                     isActive
                       ? "border-brand-primary bg-bg-surface-soft font-semibold"
                       : "border-transparent hover:bg-bg-surface-soft"
                   } cursor-pointer`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-full ${r.color}`}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`p-2 rounded-full shrink-0 ${r.color}`}>
                       <Icon className="h-4 w-4" />
                     </div>
-                    <div>
-                      <div className="text-xs text-text-primary font-bold">{r.label}</div>
+                    <div className="min-w-0">
+                      <div className="text-xs text-text-primary font-bold truncate">{r.label}</div>
                       {isActive && (
                         <div className="text-[10px] text-text-secondary truncate max-w-[150px]">
                           {currentUser.name}
@@ -158,9 +207,37 @@ export default function RoleSwitcher({ currentUser, lang }: RoleSwitcherProps) {
                       )}
                     </div>
                   </div>
-                  {isActive && (
-                    <div className="h-2.5 w-2.5 rounded-full bg-brand-primary"></div>
-                  )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {roleCount !== undefined && (
+                      <span
+                        className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full border ${
+                          r.name === "admin"
+                            ? "bg-cyan-50 text-[#164e63] border-cyan-200"
+                            : r.name === "seller"
+                            ? "bg-sky-50 text-sky-700 border-sky-200"
+                            : "bg-teal-50 text-teal-700 border-teal-200"
+                        }`}
+                        title={
+                          r.name === "admin"
+                            ? isVi
+                              ? `Tổng số Admin Hub: ${roleCount}`
+                              : `Total Admin Hub accounts: ${roleCount}`
+                            : r.name === "seller"
+                            ? isVi
+                              ? `Tổng số Người bán: ${roleCount}`
+                              : `Total Vietnamese Sellers: ${roleCount}`
+                            : isVi
+                            ? `Tổng số Người mua: ${roleCount}`
+                            : `Total U.S. / Global Buyers: ${roleCount}`
+                        }
+                      >
+                        {roleCount}
+                      </span>
+                    )}
+                    {isActive && (
+                      <div className="h-2.5 w-2.5 rounded-full bg-brand-primary shrink-0"></div>
+                    )}
+                  </div>
                 </button>
               );
             })}

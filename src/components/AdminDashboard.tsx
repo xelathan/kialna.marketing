@@ -2392,7 +2392,19 @@ export default function AdminDashboard({
       />
 
       {/* 5. Role Switcher Widget */}
-      <RoleSwitcher currentUser={currentUser} lang={lang} />
+      <RoleSwitcher
+        currentUser={currentUser}
+        lang={lang}
+        roleCounts={
+          isSiteAdmin
+            ? {
+                admin: hubAdmins.length,
+                seller: marketplaceUsers.filter((u) => u.role === "seller").length,
+                buyer: marketplaceUsers.filter((u) => u.role === "buyer").length,
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

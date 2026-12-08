@@ -282,3 +282,18 @@ export async function updateUserProfile(data: {
     return { success: false, error: error.message || "Failed to update profile." };
   }
 }
+
+export async function getRoleCounts() {
+  try {
+    await ensureDbSchema();
+    const [adminCount, sellerCount, buyerCount] = await Promise.all([
+      prisma.user.count({ where: { role: "admin" } }),
+      prisma.user.count({ where: { role: "seller" } }),
+      prisma.user.count({ where: { role: "buyer" } }),
+    ]);
+    return { success: true, adminCount, sellerCount, buyerCount };
+  } catch (error: any) {
+    console.error("Failed to fetch role counts:", error);
+    return { success: false, adminCount: 0, sellerCount: 0, buyerCount: 0 };
+  }
+}
