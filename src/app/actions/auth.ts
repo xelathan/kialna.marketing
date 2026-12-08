@@ -144,19 +144,41 @@ export async function signOut() {
   return { success: true };
 }
 
-export async function switchRole(role: string) {
+export async function switchRole(role: string, targetUserId?: string) {
   try {
     await ensureDbSchema();
 
-    const activeRows: any[] = await prisma.$queryRawUnsafe(
-      `SELECT id, role, status, name, email, phone, address
-       FROM "User"
-       WHERE role = ? AND (status IS NULL OR status NOT IN ('disabled', 'suspended'))
-       LIMIT 1`,
-      role
-    );
+    let user: any = null;
 
-    let user = activeRows[0] || null;
+    if (targetUserId) {
+      const targetRows: any[] = await prisma.$queryRawUnsafe(
+        `SELECT id, role, status, name, email, phone, address
+         FROM "User"
+         WHERE id = ?
+         LIMIT 1`,
+        targetUserId
+      );
+      const target = targetRows[0];
+      if (!target) {
+        return { success: false, error: "Selected account no longer exists." };
+      }
+      if (target.status === "disabled" || target.status === "suspended") {
+        return {
+          success: false,
+          error: `Account "${target.name}" is ${target.status} and cannot be switched to.`,
+        };
+      }
+      user = target;
+    } else {
+      const activeRows: any[] = await prisma.$queryRawUnsafe(
+        `SELECT id, role, status, name, email, phone, address
+         FROM "User"
+         WHERE role = ? AND (status IS NULL OR status NOT IN ('disabled', 'suspended'))
+         LIMIT 1`,
+        role
+      );
+      user = activeRows[0] || null;
+    }
 
     // Auto-provision Site Admin if not yet seeded in existing DB
     if (!user && role === "site_admin") {
@@ -286,14 +308,42 @@ export async function updateUserProfile(data: {
 export async function getRoleCounts() {
   try {
     await ensureDbSchema();
-    const [adminCount, sellerCount, buyerCount] = await Promise.all([
-      prisma.user.count({ where: { role: "admin" } }),
-      prisma.user.count({ where: { role: "seller" } }),
-      prisma.user.count({ where: { role: "buyer" } }),
-    ]);
-    return { success: true, adminCount, sellerCount, buyerCount };
+    const rows: Array<{
+      id: string;
+      role: string;
+      status: string | null;
+      name: string;
+      email: string;
+    }> = await prisma.$queryRawUnsafe(
+      `SELECT id, role, COALESCE(status, 'active') as status, name, email
+       FROM "User"
+       WHERE role IN ('admin', 'seller', 'buyer')
+       ORDER BY name ASC`
+    );
+
+    const adminAccounts = rows.filter((u) => u.role === "admin");
+    const sellerAccounts = rows.filter((u) => u.role === "seller");
+    const buyerAccounts = rows.filter((u) => u.role === "buyer");
+
+    return {
+      success: true,
+      adminCount: adminAccounts.length,
+      sellerCount: sellerAccounts.length,
+      buyerCount: buyerAccounts.length,
+      accounts: {
+        admin: adminAccounts,
+        seller: sellerAccounts,
+        buyer: buyerAccounts,
+      },
+    };
   } catch (error: any) {
     console.error("Failed to fetch role counts:", error);
-    return { success: false, adminCount: 0, sellerCount: 0, buyerCount: 0 };
+    return {
+      success: false,
+      adminCount: 0,
+      sellerCount: 0,
+      buyerCount: 0,
+      accounts: { admin: [], seller: [], buyer: [] },
+    };
   }
 }

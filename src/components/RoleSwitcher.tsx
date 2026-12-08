@@ -4,8 +4,28 @@ import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { switchRole, signOut, getRoleCounts } from "@/app/actions/auth";
-import { User, Shield, Crown, ShoppingBag, RefreshCw, LogOut, LogIn, UserPlus } from "lucide-react";
+import {
+  User,
+  Shield,
+  Crown,
+  ShoppingBag,
+  RefreshCw,
+  LogOut,
+  LogIn,
+  UserPlus,
+  ChevronDown,
+  ChevronUp,
+  Check,
+} from "lucide-react";
 import { usePortalLanguage, type Language } from "./LanguageSwitcher";
+
+interface RoleAccountItem {
+  id: string;
+  role: string;
+  status: string | null;
+  name: string;
+  email: string;
+}
 
 interface RoleSwitcherProps {
   currentUser: {
@@ -26,6 +46,17 @@ export default function RoleSwitcher({ currentUser, lang, roleCounts }: RoleSwit
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
+  const [expandedRole, setExpandedRole] = useState<string | null>(null);
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
+  const [accountsByRole, setAccountsByRole] = useState<{
+    admin: RoleAccountItem[];
+    seller: RoleAccountItem[];
+    buyer: RoleAccountItem[];
+  }>({
+    admin: [],
+    seller: [],
+    buyer: [],
+  });
   const [counts, setCounts] = useState<{ admin?: number; seller?: number; buyer?: number }>({
     admin: roleCounts?.admin,
     seller: roleCounts?.seller,
@@ -49,6 +80,7 @@ export default function RoleSwitcher({ currentUser, lang, roleCounts }: RoleSwit
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
+    setIsLoadingAccounts(true);
     getRoleCounts().then((res) => {
       if (!cancelled && res.success) {
         setCounts({
@@ -56,12 +88,28 @@ export default function RoleSwitcher({ currentUser, lang, roleCounts }: RoleSwit
           seller: res.sellerCount,
           buyer: res.buyerCount,
         });
+        const nextAccounts = res.accounts || { admin: [], seller: [], buyer: [] };
+        setAccountsByRole(nextAccounts);
+
+        // Auto-expand the active role if it has multiple accounts so user can switch immediately
+        if (
+          currentUser?.role &&
+          (currentUser.role === "admin" ||
+            currentUser.role === "seller" ||
+            currentUser.role === "buyer") &&
+          nextAccounts[currentUser.role].length > 1
+        ) {
+          setExpandedRole(currentUser.role);
+        }
+      }
+      if (!cancelled) {
+        setIsLoadingAccounts(false);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [isOpen]);
+  }, [isOpen, currentUser?.role]);
   const portalRole: "seller" | "buyer" | "admin" =
     currentUser?.role === "seller"
       ? "seller"
@@ -104,11 +152,15 @@ export default function RoleSwitcher({ currentUser, lang, roleCounts }: RoleSwit
 
   const currentRoleObj = roles.find((r) => r.name === currentUser?.role);
 
-  const handleRoleSwitch = async (roleName: string) => {
-    if (currentUser?.role === roleName) return;
+  const handleRoleSwitch = async (roleName: string, targetUserId?: string) => {
+    if (targetUserId) {
+      if (currentUser?.id === targetUserId) return;
+    } else if (currentUser?.role === roleName) {
+      return;
+    }
 
     startTransition(async () => {
-      const result = await switchRole(roleName);
+      const result = await switchRole(roleName, targetUserId);
       if (result.success) {
         window.location.href = "/";
       } else {
@@ -175,6 +227,14 @@ export default function RoleSwitcher({ currentUser, lang, roleCounts }: RoleSwit
             {roles.map((r) => {
               const Icon = r.icon;
               const isActive = currentUser?.role === r.name;
+              const roleAccounts =
+                r.name === "admin"
+                  ? accountsByRole.admin
+                  : r.name === "seller"
+                  ? accountsByRole.seller
+                  : r.name === "buyer"
+                  ? accountsByRole.buyer
+                  : [];
               const roleCount =
                 r.name === "admin"
                   ? counts.admin
@@ -183,62 +243,140 @@ export default function RoleSwitcher({ currentUser, lang, roleCounts }: RoleSwit
                   : r.name === "buyer"
                   ? counts.buyer
                   : undefined;
+              const hasMultiple = (roleCount ?? roleAccounts.length) > 1;
+              const isExpanded = hasMultiple && expandedRole === r.name;
+
               return (
-                <button
-                  key={r.name}
-                  onClick={() => handleRoleSwitch(r.name)}
-                  disabled={isPending}
-                  className={`w-full flex items-center justify-between gap-2 p-3 rounded-[18px] text-left transition-all border ${
-                    isActive
-                      ? "border-brand-primary bg-bg-surface-soft font-semibold"
-                      : "border-transparent hover:bg-bg-surface-soft"
-                  } cursor-pointer`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className={`p-2 rounded-full shrink-0 ${r.color}`}>
-                      <Icon className="h-4 w-4" />
+                <div key={r.name} className="flex flex-col">
+                  <button
+                    onClick={() => {
+                      if (hasMultiple) {
+                        setExpandedRole(isExpanded ? null : r.name);
+                      } else {
+                        handleRoleSwitch(r.name);
+                      }
+                    }}
+                    disabled={isPending}
+                    className={`w-full flex items-center justify-between gap-2 p-3 rounded-[18px] text-left transition-all border ${
+                      isActive
+                        ? "border-brand-primary bg-bg-surface-soft font-semibold"
+                        : isExpanded
+                        ? "border-border-light bg-bg-surface-soft/70"
+                        : "border-transparent hover:bg-bg-surface-soft"
+                    } cursor-pointer`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`p-2 rounded-full shrink-0 ${r.color}`}>
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs text-text-primary font-bold truncate">{r.label}</div>
+                        {isActive && (
+                          <div className="text-[10px] text-text-secondary truncate max-w-[150px]">
+                            {currentUser.name}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-xs text-text-primary font-bold truncate">{r.label}</div>
-                      {isActive && (
-                        <div className="text-[10px] text-text-secondary truncate max-w-[150px]">
-                          {currentUser.name}
-                        </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {roleCount !== undefined && (
+                        <span
+                          className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full border ${
+                            r.name === "admin"
+                              ? "bg-cyan-50 text-[#164e63] border-cyan-200"
+                              : r.name === "seller"
+                              ? "bg-sky-50 text-sky-700 border-sky-200"
+                              : "bg-teal-50 text-teal-700 border-teal-200"
+                          }`}
+                          title={
+                            r.name === "admin"
+                              ? isVi
+                                ? `Tổng số Admin Hub: ${roleCount}`
+                                : `Total Admin Hub accounts: ${roleCount}`
+                              : r.name === "seller"
+                              ? isVi
+                                ? `Tổng số Người bán: ${roleCount}`
+                                : `Total Vietnamese Sellers: ${roleCount}`
+                              : isVi
+                              ? `Tổng số Người mua: ${roleCount}`
+                              : `Total U.S. / Global Buyers: ${roleCount}`
+                          }
+                        >
+                          {roleCount}
+                        </span>
+                      )}
+                      {hasMultiple ? (
+                        isExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5 text-text-secondary shrink-0" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5 text-text-secondary shrink-0" />
+                        )
+                      ) : (
+                        isActive && (
+                          <div className="h-2.5 w-2.5 rounded-full bg-brand-primary shrink-0"></div>
+                        )
                       )}
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {roleCount !== undefined && (
-                      <span
-                        className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full border ${
-                          r.name === "admin"
-                            ? "bg-cyan-50 text-[#164e63] border-cyan-200"
-                            : r.name === "seller"
-                            ? "bg-sky-50 text-sky-700 border-sky-200"
-                            : "bg-teal-50 text-teal-700 border-teal-200"
-                        }`}
-                        title={
-                          r.name === "admin"
-                            ? isVi
-                              ? `Tổng số Admin Hub: ${roleCount}`
-                              : `Total Admin Hub accounts: ${roleCount}`
-                            : r.name === "seller"
-                            ? isVi
-                              ? `Tổng số Người bán: ${roleCount}`
-                              : `Total Vietnamese Sellers: ${roleCount}`
-                            : isVi
-                            ? `Tổng số Người mua: ${roleCount}`
-                            : `Total U.S. / Global Buyers: ${roleCount}`
-                        }
-                      >
-                        {roleCount}
-                      </span>
-                    )}
-                    {isActive && (
-                      <div className="h-2.5 w-2.5 rounded-full bg-brand-primary shrink-0"></div>
-                    )}
-                  </div>
-                </button>
+                  </button>
+
+                  {/* Expandable Account List when a role has >1 accounts */}
+                  {isExpanded && (
+                    <div className="mt-1 ml-3 pl-3 border-l-2 border-border-light space-y-1 max-h-44 overflow-y-auto pr-1">
+                      {isLoadingAccounts && roleAccounts.length === 0 ? (
+                        <div className="py-2 px-2 text-[11px] text-text-secondary flex items-center gap-1.5">
+                          <RefreshCw className="h-3 w-3 animate-spin" />
+                          <span>{isVi ? "Đang tải danh sách..." : "Loading accounts..."}</span>
+                        </div>
+                      ) : (
+                        roleAccounts.map((acc) => {
+                          const isCurrentAccount = currentUser?.id === acc.id;
+                          const isInactive =
+                            acc.status === "suspended" || acc.status === "disabled";
+                          return (
+                            <button
+                              key={acc.id}
+                              type="button"
+                              disabled={isPending || isInactive}
+                              onClick={() => handleRoleSwitch(r.name, acc.id)}
+                              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-all border ${
+                                isCurrentAccount
+                                  ? "bg-sky-50/90 border-brand-primary/50"
+                                  : isInactive
+                                  ? "bg-surface-soft/50 border-transparent opacity-60 cursor-not-allowed"
+                                  : "border-transparent hover:bg-bg-surface-soft cursor-pointer"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-bold text-text-primary truncate flex items-center gap-1.5">
+                                  <span className="truncate">{acc.name}</span>
+                                  {isInactive && (
+                                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
+                                      {acc.status === "suspended"
+                                        ? isVi
+                                          ? "Tạm ngưng"
+                                          : "Suspended"
+                                        : isVi
+                                        ? "Vô hiệu"
+                                        : "Disabled"}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[10px] text-text-secondary font-mono truncate">
+                                  {acc.email}
+                                </div>
+                              </div>
+                              {isCurrentAccount && (
+                                <span className="h-4 w-4 rounded-full bg-brand-primary text-white flex items-center justify-center shrink-0">
+                                  <Check className="h-2.5 w-2.5" />
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
