@@ -74,6 +74,14 @@ export async function createProduct(data: {
     return { success: false, error: "Product name is required." };
   }
 
+  if (!data.category?.trim()) {
+    return { success: false, error: "Category is required." };
+  }
+
+  if (!data.description?.trim()) {
+    return { success: false, error: "Description is required." };
+  }
+
   if (data.basePrice < 0) {
     return { success: false, error: "Price cannot be negative." };
   }
@@ -147,6 +155,14 @@ export async function updateProduct(
 
   if (!data.name.trim()) {
     return { success: false, error: "Product name is required." };
+  }
+
+  if (!data.category?.trim()) {
+    return { success: false, error: "Category is required." };
+  }
+
+  if (!data.description?.trim()) {
+    return { success: false, error: "Description is required." };
   }
 
   if (data.basePrice < 0) {

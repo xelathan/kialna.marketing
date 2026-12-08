@@ -214,6 +214,22 @@ export default function ProductForm({
       }
     }
 
+    if (field === "category") {
+      if (!value.trim()) {
+        newErrors.category = isVi ? "Vui lòng chọn danh mục ngành hàng." : "Category is required.";
+      } else {
+        delete newErrors.category;
+      }
+    }
+
+    if (field === "description") {
+      if (!value.trim()) {
+        newErrors.description = isVi ? "Vui lòng nhập mô tả sản phẩm." : "Description is required.";
+      } else {
+        delete newErrors.description;
+      }
+    }
+
     if (field === "basePrice") {
       const parsed = parseFloat(value);
       if (value.trim() === "" || isNaN(parsed)) {
@@ -552,7 +568,15 @@ export default function ProductForm({
 
     // Trigger validation on all fields
     const newErrors: Record<string, string> = {};
-    if (!name.trim()) newErrors.name = "Product name is required.";
+    if (!name.trim()) {
+      newErrors.name = isVi ? "Vui lòng nhập tên sản phẩm." : "Product name is required.";
+    }
+    if (!category.trim()) {
+      newErrors.category = isVi ? "Vui lòng chọn danh mục ngành hàng." : "Category is required.";
+    }
+    if (!description.trim()) {
+      newErrors.description = isVi ? "Vui lòng nhập mô tả sản phẩm." : "Description is required.";
+    }
 
     const parsedPrice = parseFloat(basePriceStr);
     if (basePriceStr.trim() === "" || isNaN(parsedPrice)) {
@@ -1112,16 +1136,18 @@ export default function ProductForm({
           {/* Category Selection */}
           <div className="flex flex-col gap-2">
             <label htmlFor="category" className="text-xs font-bold text-ink">
-              {isVi ? "Danh mục ngành hàng" : "Category"}
+              {isVi ? "Danh mục ngành hàng" : "Category"} <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <select
                 id="category"
                 name="category"
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="input-primary w-full pr-10 text-xs min-h-[46px] rounded-xl cursor-pointer"
+                onChange={(e) => handleInputChange("category", e.target.value, setCategory)}
+                onBlur={() => validateField("category", category)}
+                className={`input-primary w-full pr-10 text-xs min-h-[46px] rounded-xl cursor-pointer ${errors.category ? "border-red-500" : ""}`}
                 disabled={isPending}
+                required
               >
                 {categories.map((cat) => (
                   <option key={cat} value={cat}>
@@ -1130,26 +1156,40 @@ export default function ProductForm({
                 ))}
               </select>
             </div>
+            {errors.category && (
+              <span className="text-xs font-semibold text-red-500 flex items-center gap-1">
+                <AlertCircle className="h-3.5 w-3.5" />
+                {errors.category}
+              </span>
+            )}
           </div>
 
           {/* Description */}
           <div className="flex flex-col gap-2">
             <label htmlFor="description" className="text-xs font-bold text-ink">
-              {isVi ? "Mô tả sản phẩm" : "Description"}
+              {isVi ? "Mô tả sản phẩm" : "Description"} <span className="text-red-500">*</span>
             </label>
             <textarea
               id="description"
               name="description"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="input-primary w-full min-h-[120px] py-3 rounded-xl resize-y text-xs"
+              onChange={(e) => handleInputChange("description", e.target.value, setDescription)}
+              onBlur={() => validateField("description", description)}
+              className={`input-primary w-full min-h-[120px] py-3 rounded-xl resize-y text-xs ${errors.description ? "border-red-500" : ""}`}
               placeholder={
                 isVi
                   ? "Mô tả chất liệu, thành phần, nguồn gốc làng nghề Việt Nam, quy cách đóng gói..."
                   : "Describe the product details, ingredients or materials, Vietnamese origin story..."
               }
               disabled={isPending}
+              required
             />
+            {errors.description && (
+              <span className="text-xs font-semibold text-red-500 flex items-center gap-1">
+                <AlertCircle className="h-3.5 w-3.5" />
+                {errors.description}
+              </span>
+            )}
           </div>
 
           {/* Product Details */}
