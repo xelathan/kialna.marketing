@@ -617,7 +617,7 @@ export default function AdminDashboard({
   return (
     <div className="flex flex-col min-h-screen bg-white dark:bg-zinc-950 font-sans pb-12 text-text-primary">
       {/* 1. Top Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light px-4 sm:px-6 lg:px-8 py-3">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light dark:border-zinc-800 px-4 sm:px-6 lg:px-8 py-3">
         <div className="max-w-7xl mx-auto flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -626,7 +626,7 @@ export default function AdminDashboard({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="text-sm sm:text-base font-bold text-ink tracking-tight leading-tight truncate">
+                  <h1 className="text-sm sm:text-base font-bold text-ink dark:text-white tracking-tight leading-tight truncate">
                     {isSiteAdmin
                       ? isVi
                         ? "Quản trị Kialna"
@@ -647,7 +647,7 @@ export default function AdminDashboard({
                       : "HUB ADMIN"}
                   </span>
                 </div>
-                <p className="hidden sm:block text-[10px] text-text-secondary font-medium tracking-wide leading-none mt-0.5 truncate max-w-[230px] xl:max-w-[250px]">
+                <p className="hidden sm:block text-[11px] text-text-secondary dark:text-slate-300 font-medium tracking-wide leading-tight mt-0.5 truncate max-w-[230px] xl:max-w-[250px]">
                   {isSiteAdmin
                     ? isVi
                       ? "Giám sát Toàn sàn & Saigon Hub"
@@ -748,7 +748,7 @@ export default function AdminDashboard({
                     window.location.href = "/login";
                   }
                 }}
-                className="p-2 text-text-secondary hover:text-ink hover:bg-surface-soft rounded-full transition-colors shrink-0 cursor-pointer"
+                className="p-2 text-text-secondary dark:text-slate-300 hover:text-ink dark:hover:text-white hover:bg-surface-soft dark:hover:bg-zinc-800 rounded-full transition-colors shrink-0 cursor-pointer"
                 title={isVi ? "Đăng xuất" : "Sign Out"}
                 aria-label="Sign Out"
               >

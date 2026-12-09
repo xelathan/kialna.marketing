@@ -154,12 +154,12 @@ export default function MembersDirectoryClient({
   return (
     <div className="flex flex-col min-h-screen bg-[#F9FAFB] dark:bg-zinc-950 font-sans pb-24 text-text-primary">
       {/* Top Sticky Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light px-4 sm:px-6 lg:px-8 py-3.5">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light dark:border-zinc-800 px-4 sm:px-6 lg:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/"
-              className="p-2 rounded-full bg-surface-soft hover:bg-sky-50 text-ink hover:text-[#164e63] border border-border-light transition-colors shrink-0"
+              className="p-2 rounded-full bg-surface-soft dark:bg-zinc-800 hover:bg-sky-50 dark:hover:bg-zinc-700 text-ink dark:text-white hover:text-[#164e63] dark:hover:text-sky-300 border border-border-light dark:border-zinc-700 transition-colors shrink-0"
               title={isVi ? "Quay lại Bảng điều khiển" : "Back to Dashboard"}
             >
               <ArrowLeft className="h-4 w-4" />
@@ -168,10 +168,10 @@ export default function MembersDirectoryClient({
               <KialnaLogo size={34} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold text-ink tracking-tight leading-tight truncate">
+              <h1 className="text-sm sm:text-base font-bold text-ink dark:text-white tracking-tight leading-tight truncate">
                 {getRoleHeading()}
               </h1>
-              <p className="text-[11px] text-text-secondary truncate">
+              <p className="text-[11px] text-text-secondary dark:text-slate-300 truncate mt-0.5">
                 {isVi
                   ? "Tìm kiếm theo tên hoặc email và chuyển đổi nhanh giữa các tài khoản"
                   : "Search by name or email and switch directly to any member account"}
@@ -350,7 +350,7 @@ export default function MembersDirectoryClient({
         </div>
 
         {/* Result Count & Error Banner */}
-        <div className="flex items-center justify-between text-xs text-text-secondary px-1">
+        <div className="flex items-center justify-between text-xs text-text-secondary dark:text-slate-300 px-1">
           <span>
             {isVi
               ? `Hiển thị ${filteredMembers.length} thành viên`
@@ -361,7 +361,7 @@ export default function MembersDirectoryClient({
               <>
                 {" "}
                 {isVi ? "cho từ khóa" : "matching"}{" "}
-                <span className="font-bold text-ink">&ldquo;{searchQuery.trim()}&rdquo;</span>
+                <span className="font-bold text-ink dark:text-white">&ldquo;{searchQuery.trim()}&rdquo;</span>
               </>
             ) : null}
           </span>

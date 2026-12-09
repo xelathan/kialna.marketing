@@ -347,7 +347,7 @@ export default function BuyerDashboard({
   return (
     <div className="flex flex-col min-h-screen bg-white dark:bg-zinc-950 font-sans pb-20 md:pb-8 text-text-primary">
       {/* 1. Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light px-4 sm:px-6 lg:px-8 py-3.5">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light dark:border-zinc-800 px-4 sm:px-6 lg:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 shrink-0">
             {user.logo && !logoError ? (
@@ -355,15 +355,17 @@ export default function BuyerDashboard({
               <img
                 src={user.logo}
                 alt={user.name}
-                className="h-9 w-9 rounded-full object-cover border border-border-light shadow-sm"
+                className="h-9 w-9 rounded-full object-cover border border-border-light dark:border-zinc-700 shadow-sm"
                 onError={() => setLogoError(true)}
               />
             ) : (
               <KialnaLogo size={36} />
             )}
             <div>
-              <h1 className="text-base font-bold text-ink tracking-tight leading-tight">{user.name || "Kialna Shop"}</h1>
-              <p className="text-[10px] text-text-secondary font-medium tracking-wide leading-none">
+              <h1 className="text-base font-bold text-ink dark:text-white tracking-tight leading-tight">
+                {user.name || "Kialna Shop"}
+              </h1>
+              <p className="text-[11px] text-text-secondary dark:text-slate-300 font-medium tracking-wide leading-tight mt-0.5">
                 {isVi ? "Sàn thương mại Việt Nam - Hoa Kỳ" : "Vietnam to U.S. Marketplace"}
               </p>
             </div>
@@ -422,7 +424,7 @@ export default function BuyerDashboard({
                   window.location.href = "/login";
                 }
               }}
-              className="p-2 text-text-secondary hover:text-ink transition-colors hover:bg-surface-soft rounded-full cursor-pointer"
+              className="p-2 text-text-secondary dark:text-slate-300 hover:text-ink dark:hover:text-white transition-colors hover:bg-surface-soft dark:hover:bg-zinc-800 rounded-full cursor-pointer"
               title={isVi ? "Đăng xuất" : "Sign Out"}
               aria-label={isVi ? "Đăng xuất" : "Sign Out"}
             >
@@ -432,7 +434,7 @@ export default function BuyerDashboard({
             {/* Cart Icon Pill */}
             <button
               onClick={() => setIsCartOpen(true)}
-              className="relative p-2.5 text-ink hover:text-brand-primary transition-colors hover:bg-surface-soft rounded-full cursor-pointer border border-border-light"
+              className="relative p-2.5 text-ink dark:text-white hover:text-brand-primary dark:hover:text-sky-400 transition-colors hover:bg-surface-soft dark:hover:bg-zinc-800 rounded-full cursor-pointer border border-border-light dark:border-zinc-700"
               aria-label={isVi ? "Giỏ hàng" : "View shopping cart"}
             >
               <ShoppingBag className="h-4.5 w-4.5" />
@@ -1578,13 +1580,13 @@ export default function BuyerDashboard({
       )}
 
       {/* 7. Bottom Navigation Bar (Mobile only) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-t border-border-light grid grid-cols-3 py-3 z-40 px-2">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-t border-border-light dark:border-zinc-800 grid grid-cols-3 py-3 z-40 px-2">
         <button
           onClick={() => setActiveView("browse")}
           className={`flex flex-col items-center gap-1 cursor-pointer transition-all ${
             activeView === "browse"
-              ? "text-brand-primary font-bold"
-              : "text-text-secondary hover:text-ink"
+              ? "text-brand-primary dark:text-sky-400 font-bold"
+              : "text-text-secondary dark:text-slate-300 hover:text-ink dark:hover:text-white"
           }`}
         >
           <Compass className="h-5 w-5" />
@@ -1597,8 +1599,8 @@ export default function BuyerDashboard({
           onClick={() => setActiveView("orders")}
           className={`flex flex-col items-center gap-1 cursor-pointer transition-all ${
             activeView === "orders"
-              ? "text-brand-primary font-bold"
-              : "text-text-secondary hover:text-ink"
+              ? "text-brand-primary dark:text-sky-400 font-bold"
+              : "text-text-secondary dark:text-slate-300 hover:text-ink dark:hover:text-white"
           }`}
         >
           <Clock className="h-5 w-5" />
@@ -1611,8 +1613,8 @@ export default function BuyerDashboard({
           onClick={() => setActiveView("profile")}
           className={`flex flex-col items-center gap-1 cursor-pointer transition-all ${
             activeView === "profile"
-              ? "text-brand-primary font-bold"
-              : "text-text-secondary hover:text-ink"
+              ? "text-brand-primary dark:text-sky-400 font-bold"
+              : "text-text-secondary dark:text-slate-300 hover:text-ink dark:hover:text-white"
           }`}
         >
           <User className="h-5 w-5" />
