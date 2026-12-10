@@ -7,6 +7,59 @@ import type Stripe from "stripe";
 import { revalidatePath } from "next/cache";
 
 const EXCHANGE_RATE = 25000; // 25,000 VND = 1 USD
+const PAID_ORDER_FILTER = {
+  paymentStatus: "paid",
+  status: { not: "Pending Payment" },
+};
+
+/**
+ * Remove stale unpaid "Pending Payment" draft orders for a buyer so retries,
+ * cancellations, or switching payment methods never leave duplicate order rows.
+ */
+async function cleanupBuyerPendingOrders(
+  buyerId: string,
+  excludeOrderId?: string,
+  olderThanMs?: number
+) {
+  const where: any = {
+    buyerId,
+    paymentStatus: "pending",
+    status: "Pending Payment",
+  };
+  if (excludeOrderId) {
+    where.id = { not: excludeOrderId };
+  }
+  if (olderThanMs !== undefined) {
+    where.createdAt = { lt: new Date(Date.now() - olderThanMs) };
+  }
+
+  await prisma.order.deleteMany({ where });
+}
+
+/**
+ * Cancel and remove an unpaid Pending Payment order when a buyer aborts or goes back from checkout.
+ */
+export async function cancelPendingOrder(orderId: string) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "buyer" || !orderId) {
+    return { success: false };
+  }
+
+  try {
+    await prisma.order.deleteMany({
+      where: {
+        id: orderId,
+        buyerId: user.id,
+        paymentStatus: "pending",
+        status: "Pending Payment",
+      },
+    });
+    revalidatePath("/");
+    return { success: true };
+  } catch {
+    return { success: false };
+  }
+}
 
 export async function getBuyerOrders() {
   const user = await getCurrentUser();
@@ -15,8 +68,14 @@ export async function getBuyerOrders() {
   }
 
   try {
+    // Clean up abandoned unpaid checkout attempts older than 30 minutes
+    await cleanupBuyerPendingOrders(user.id, undefined, 30 * 60 * 1000);
+
     const orders = await prisma.order.findMany({
-      where: { buyerId: user.id },
+      where: {
+        buyerId: user.id,
+        ...PAID_ORDER_FILTER,
+      },
       include: {
         items: {
           include: {
@@ -115,6 +174,15 @@ export async function createOrder(
         },
       });
 
+      // 3.5 Clean up any stale unpaid Pending Payment draft orders for this buyer
+      await tx.order.deleteMany({
+        where: {
+          buyerId: user.id,
+          paymentStatus: "pending",
+          status: "Pending Payment",
+        },
+      });
+
       // 4. Create Order with delivery info
       const order = await tx.order.create({
         data: {
@@ -194,7 +262,11 @@ export async function createStripeCheckoutSession(
     return { success: false, error: "Stripe is not configured. Missing STRIPE_SECRET_KEY." };
   }
 
+  let createdOrderId: string | null = null;
   try {
+    // Clean up any previous abandoned Pending Payment attempts before creating a new session
+    await cleanupBuyerPendingOrders(user.id);
+
     // 1. Fetch fees (shipping is rate per kg; packaging is per unit; service is per listing item)
     const fees = await prisma.fee.findMany();
     const shippingRatePerKg = fees.find((f) => f.feeName === "shipping")?.amount || 120000;
@@ -272,6 +344,7 @@ export async function createStripeCheckoutSession(
         deliveryPhone: deliveryInfo.phone.trim(),
       },
     });
+    createdOrderId = order.id;
 
     // 4. Create OrderItems linked to this pending order
     for (const item of verifiedItems) {
@@ -364,6 +437,13 @@ export async function createStripeCheckoutSession(
 
     return { success: true, checkoutUrl: session.url };
   } catch (error: any) {
+    if (createdOrderId) {
+      await prisma.order
+        .deleteMany({
+          where: { id: createdOrderId, paymentStatus: "pending", status: "Pending Payment" },
+        })
+        .catch(() => {});
+    }
     return { success: false, error: error.message || "Failed to initialize Stripe checkout." };
   }
 }
@@ -437,6 +517,16 @@ export async function confirmStripeOrder(sessionId: string) {
         });
       }
 
+      // Remove any other abandoned Pending Payment attempts by this buyer
+      await tx.order.deleteMany({
+        where: {
+          buyerId: existingOrder.buyerId,
+          id: { not: orderId },
+          paymentStatus: "pending",
+          status: "Pending Payment",
+        },
+      });
+
       return order;
     });
 
@@ -472,7 +562,11 @@ export async function createPaymentIntent(
     return { success: false, error: "Stripe secret key is missing." };
   }
 
+  let createdOrderId: string | null = null;
   try {
+    // Clean up any previous abandoned Pending Payment attempts before creating a new PaymentIntent
+    await cleanupBuyerPendingOrders(user.id);
+
     const fees = await prisma.fee.findMany();
     const shippingRatePerKg = fees.find((f) => f.feeName === "shipping")?.amount || 120000;
     const packagingFee = fees.find((f) => f.feeName === "packaging")?.amount || 30000;
@@ -541,6 +635,7 @@ export async function createPaymentIntent(
         deliveryPhone: deliveryInfo.phone.trim(),
       },
     });
+    createdOrderId = order.id;
 
     for (const item of verifiedItems) {
       const createdItem = await prisma.orderItem.create({
@@ -587,6 +682,13 @@ export async function createPaymentIntent(
       amountUSD: totalPaidUSD,
     };
   } catch (error: any) {
+    if (createdOrderId) {
+      await prisma.order
+        .deleteMany({
+          where: { id: createdOrderId, paymentStatus: "pending", status: "Pending Payment" },
+        })
+        .catch(() => {});
+    }
     return { success: false, error: error.message || "Failed to initialize payment." };
   }
 }
@@ -648,6 +750,16 @@ export async function confirmPaymentIntentOrder(paymentIntentId: string, orderId
           },
         });
       }
+
+      // Remove any other abandoned Pending Payment attempts by this buyer
+      await tx.order.deleteMany({
+        where: {
+          buyerId: existingOrder.buyerId,
+          id: { not: orderId },
+          paymentStatus: "pending",
+          status: "Pending Payment",
+        },
+      });
 
       return order;
     });

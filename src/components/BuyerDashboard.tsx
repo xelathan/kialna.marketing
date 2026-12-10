@@ -2,7 +2,13 @@
 
 import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createOrder, createStripeCheckoutSession, createPaymentIntent, getBuyerOrders } from "@/app/actions/orders";
+import {
+  createOrder,
+  createStripeCheckoutSession,
+  createPaymentIntent,
+  cancelPendingOrder,
+  getBuyerOrders,
+} from "@/app/actions/orders";
 import RoleSwitcher from "./RoleSwitcher";
 import EmbeddedStripeCheckout from "./EmbeddedStripeCheckout";
 import UserProfileCard from "./UserProfileCard";
@@ -228,9 +234,17 @@ export default function BuyerDashboard({
   const [isPreparingPayment, setIsPreparingPayment] = useState(false);
   const [isStripeRedirecting, setIsStripeRedirecting] = useState(false);
 
+  const abandonPendingPayment = () => {
+    if (paymentIntentData?.orderId) {
+      void cancelPendingOrder(paymentIntentData.orderId);
+    }
+    setPaymentIntentData(null);
+  };
+
   // In-Portal Embedded Payment initialization
   const handleStartInPortalPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPreparingPayment || isStripeRedirecting || isPending) return;
     if (!checkoutName.trim() || !checkoutAddress.trim() || !checkoutPhone.trim()) {
       setSubmitError("Please fill in all delivery details.");
       return;
@@ -272,6 +286,7 @@ export default function BuyerDashboard({
   // Stripe Checkout redirection
   const handleStripeCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPreparingPayment || isStripeRedirecting || isPending) return;
     if (!checkoutName.trim() || !checkoutAddress.trim() || !checkoutPhone.trim()) {
       setSubmitError("Please fill in all delivery details.");
       return;
@@ -313,6 +328,7 @@ export default function BuyerDashboard({
   // Direct simulated checkout (Quick sandbox fallback)
   const handleCheckout = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPreparingPayment || isStripeRedirecting || isPending) return;
     if (!checkoutName.trim() || !checkoutAddress.trim() || !checkoutPhone.trim()) {
       setSubmitError("Please fill in all delivery details.");
       return;
@@ -1308,9 +1324,9 @@ export default function BuyerDashboard({
               </div>
               <button
                 onClick={() => {
+                  abandonPendingPayment();
                   setIsCheckingOut(false);
                   setCheckoutStep("details");
-                  setPaymentIntentData(null);
                 }}
                 className="p-1.5 text-text-secondary hover:text-ink hover:bg-surface-soft rounded-full cursor-pointer transition-colors"
                 aria-label="Close checkout"
@@ -1487,7 +1503,10 @@ export default function BuyerDashboard({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setCheckoutStep("details")}
+                    onClick={() => {
+                      abandonPendingPayment();
+                      setCheckoutStep("details");
+                    }}
                     className="text-[11px] text-brand-primary font-bold hover:underline shrink-0 pl-2 cursor-pointer"
                   >
                     {isVi ? "Thay đổi" : "Change"}
@@ -1524,7 +1543,10 @@ export default function BuyerDashboard({
                       setPaymentIntentData(null);
                       router.refresh();
                     }}
-                    onBack={() => setCheckoutStep("details")}
+                    onBack={() => {
+                      abandonPendingPayment();
+                      setCheckoutStep("details");
+                    }}
                   />
                 )}
               </div>

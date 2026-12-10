@@ -300,7 +300,13 @@ export async function getSellerOrders() {
 
   try {
     const orderItems = await prisma.orderItem.findMany({
-      where: { product: { sellerId: user.id } },
+      where: {
+        product: { sellerId: user.id },
+        order: {
+          paymentStatus: "paid",
+          status: { not: "Pending Payment" },
+        },
+      },
       include: {
         order: {
           include: { buyer: true },

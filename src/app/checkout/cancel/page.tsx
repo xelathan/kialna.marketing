@@ -1,9 +1,21 @@
 "use client";
 
+import { Suspense, useEffect } from "react";
 import Link from "next/link";
-import { ShoppingBag, ArrowLeft, RotateCcw, AlertTriangle } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { RotateCcw, AlertTriangle } from "lucide-react";
+import { cancelPendingOrder } from "@/app/actions/orders";
 
-export default function CheckoutCancelPage() {
+function CheckoutCancelContent() {
+  const searchParams = useSearchParams();
+  const orderId = searchParams.get("order_id");
+
+  useEffect(() => {
+    if (orderId) {
+      void cancelPendingOrder(orderId);
+    }
+  }, [orderId]);
+
   return (
     <div className="min-h-screen bg-[#F9FAFB] dark:bg-zinc-950 font-sans flex flex-col items-center justify-center p-4">
       <div className="bg-white dark:bg-zinc-900 border border-border-light rounded-2xl shadow-xl p-8 max-w-md w-full flex flex-col items-center text-center gap-5">
@@ -12,8 +24,8 @@ export default function CheckoutCancelPage() {
         </div>
 
         <div>
-          <h1 className="text-xl font-bold text-text-primary">Checkout Cancelled</h1>
-          <p className="text-xs text-text-secondary mt-1.5 leading-relaxed">
+          <h1 className="text-xl font-bold text-text-primary dark:text-white">Checkout Cancelled</h1>
+          <p className="text-xs text-text-secondary dark:text-slate-300 mt-1.5 leading-relaxed">
             Your card was not charged. Your authentic Vietnamese product selections are still safely waiting in your shopping cart.
           </p>
         </div>
@@ -29,5 +41,13 @@ export default function CheckoutCancelPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CheckoutCancelPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F9FAFB] dark:bg-zinc-950" />}>
+      <CheckoutCancelContent />
+    </Suspense>
   );
 }

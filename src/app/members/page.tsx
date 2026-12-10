@@ -33,7 +33,12 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
         _count: {
           select: {
             products: true,
-            orders: true,
+            orders: {
+              where: {
+                paymentStatus: "paid",
+                status: { not: "Pending Payment" },
+              },
+            },
           },
         },
       },

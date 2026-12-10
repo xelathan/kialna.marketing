@@ -60,12 +60,31 @@ export async function POST(req: NextRequest) {
                 },
               });
             }
+
+            await tx.order.deleteMany({
+              where: {
+                buyerId: existingOrder.buyerId,
+                id: { not: orderId },
+                paymentStatus: "pending",
+                status: "Pending Payment",
+              },
+            });
           });
           console.log(`✅ Order ${orderId} successfully marked PAID via Stripe webhook.`);
         }
       } catch (dbErr: any) {
         console.error(`Error updating order from webhook:`, dbErr);
       }
+    }
+  } else if (event.type === "checkout.session.expired") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const orderId = (session.metadata?.orderId as string) || (session.client_reference_id as string);
+    if (orderId) {
+      await prisma.order
+        .deleteMany({
+          where: { id: orderId, paymentStatus: "pending", status: "Pending Payment" },
+        })
+        .catch(() => {});
     }
   }
 

@@ -27,6 +27,10 @@ export async function getAdminOrders() {
 
   try {
     const orders = await prisma.order.findMany({
+      where: {
+        paymentStatus: "paid",
+        status: { not: "Pending Payment" },
+      },
       include: {
         buyer: true,
         items: {
@@ -581,6 +585,12 @@ export async function getMarketplaceUsers() {
             id: true,
             status: true,
             orderItems: {
+              where: {
+                order: {
+                  paymentStatus: "paid",
+                  status: { not: "Pending Payment" },
+                },
+              },
               select: {
                 quantity: true,
                 sellerPriceAtPurchase: true,
@@ -589,6 +599,10 @@ export async function getMarketplaceUsers() {
           },
         },
         orders: {
+          where: {
+            paymentStatus: "paid",
+            status: { not: "Pending Payment" },
+          },
           select: {
             id: true,
             totalPaid: true,
@@ -661,6 +675,12 @@ export async function getMarketplaceUserDetails(targetUserId: string) {
           orderBy: { createdAt: "desc" },
           include: {
             orderItems: {
+              where: {
+                order: {
+                  paymentStatus: "paid",
+                  status: { not: "Pending Payment" },
+                },
+              },
               include: {
                 order: {
                   include: {
@@ -672,6 +692,10 @@ export async function getMarketplaceUserDetails(targetUserId: string) {
           },
         },
         orders: {
+          where: {
+            paymentStatus: "paid",
+            status: { not: "Pending Payment" },
+          },
           orderBy: { createdAt: "desc" },
           include: {
             items: {
