@@ -5,236 +5,201 @@ import SellerDashboard from "@/components/SellerDashboard";
 import BuyerDashboard from "@/components/BuyerDashboard";
 import AdminDashboard from "@/components/AdminDashboard";
 import RoleSwitcher from "@/components/RoleSwitcher";
+import LandingHeader from "@/components/LandingHeader";
+import LandingInteractive from "@/components/LandingInteractive";
 import Link from "next/link";
 import KialnaLogo from "@/components/KialnaLogo";
-import { Shield, ShoppingBag, User, ArrowRight, Sparkles, Truck, Globe, CheckCircle2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import prisma from "@/lib/db";
 
 export default async function Home() {
   const user = await getCurrentUser();
 
-  // If no user found, display a clean Meta-inspired hardware commerce showcase
   if (!user) {
     return (
-      <div className="min-h-screen bg-white font-sans flex flex-col justify-between selection:bg-brand-primary selection:text-white">
-        {/* Top Navigation Bar */}
-        <header className="w-full bg-white/95 backdrop-blur-md border-b border-border-light sticky top-0 z-30">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <KialnaLogo size={36} />
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-black tracking-[0.18em] uppercase text-[#164e63]">
-                  KIALNA
-                </span>
-                <span className="text-[11px] text-sky-700 font-bold px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-100">
-                  Vietnam Direct
-                </span>
-              </div>
-            </div>
+      <div className="min-h-screen bg-bg-primary font-sans flex flex-col selection:bg-brand-primary selection:text-white">
+        <LandingHeader />
 
-            <div className="flex items-center gap-3">
-              <Link
-                href="/login"
-                className="px-4 py-2 text-xs sm:text-sm font-bold text-text-primary hover:text-brand-primary transition-colors"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/register"
-                className="btn-primary text-xs sm:text-sm !py-2 !px-5 shadow-sm"
-              >
-                Join Marketplace
-              </Link>
-            </div>
-          </div>
-        </header>
+        <main className="flex-1 flex flex-col">
+          {/* Full-bleed photographic hero bleeding to y = 0 */}
+          <section className="relative min-h-[100dvh] w-full flex items-end bg-ink overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/hero-kialna.jpg"
+              alt="Vietnamese phin coffee dripper, celadon ceramic teapot, and indigo silk on dark slate"
+              className="absolute inset-0 w-full h-full object-cover object-center lg:object-right"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-[#072130]/94 via-[#072130]/72 to-[#072130]/28 md:via-[#072130]/56 md:to-[#072130]/15"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#072130]/75 to-transparent"
+            />
 
-        {/* Hero & Commerce Showcase */}
-        <main className="flex-1 flex flex-col justify-center py-6 sm:py-8 md:py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full gap-8 lg:gap-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Content Column */}
-            <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left gap-4 sm:gap-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-soft border border-border-light text-text-secondary text-[11px] font-semibold">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-primary animate-pulse" />
-                <span>Direct Cross-Border Commerce • Vietnam to U.S. & Worldwide</span>
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[40px] font-extrabold text-[#0c2b3d] tracking-tight leading-[1.2]">
-                Connecting Vietnamese Sellers Directly to Global Buyers
-              </h1>
-
-              <p className="text-sm sm:text-base text-text-secondary max-w-xl leading-relaxed">
-                Discover authentic Vietnamese products, heritage crafts, highland specialty coffee, organic teas, and textiles. 
-                Kialna connects Vietnamese merchants directly to shoppers in the U.S. and worldwide with transparent pricing 
-                and centralized Saigon Hub export logistics.
-              </p>
-
-              {/* Meta Dual-CTA Hero Pattern */}
-              <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto pt-0.5">
-                <Link
-                  href="/login"
-                  className="btn-primary px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-bold shadow-md flex items-center justify-center gap-2"
+            <div className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 pt-32 pb-16 sm:pb-24">
+              <div className="max-w-3xl flex flex-col gap-6">
+                <h1
+                  className="font-display font-extrabold text-white tracking-[-0.04em] leading-[0.94] animate-hero-rise"
+                  style={{ fontSize: "clamp(3rem, 7vw, 6.25rem)" }}
                 >
-                  <span>Explore Products</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                  Vietnamese craft, shipped direct
+                </h1>
+
+                <p className="type-body text-white/85 max-w-[50ch] animate-hero-rise-delay">
+                  Shop highland coffee, hand-thrown ceramics, and small-batch goods straight from Vietnamese makers with transparent pricing and Saigon Hub air export.
+                </p>
+
+                <div className="pt-2 animate-hero-rise-delay-2">
+                  <Link
+                    href="/login"
+                    className="btn-primary !px-8 !py-3.5 text-base"
+                  >
+                    <span>Explore marketplace</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Editorial Craft Showcase (Asymmetric gallery rhythm) */}
+          <section
+            id="craft"
+            className="max-w-7xl mx-auto w-full px-5 sm:px-8 py-20 sm:py-28 flex flex-col gap-12 sm:gap-16"
+          >
+            <div className="max-w-2xl flex flex-col gap-4">
+              <h2 className="type-heading text-ink">
+                Sourced straight from Vietnamese workshops
+              </h2>
+              <p className="type-body text-text-secondary max-w-[60ch]">
+                Every listing comes directly from independent roasters, ceramicists, tea growers, and textile studios across Vietnam with fair local VND pricing converted cleanly to USD.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+              <article className="lg:col-span-7 flex flex-col gap-5">
+                <div className="aspect-[3/2] w-full overflow-hidden rounded-[20px] bg-surface-soft">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/craft-coffee.jpg"
+                    alt="Central Highlands roasted coffee beans, celadon cup, and dried lotus tea buds on stone"
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="flex flex-col gap-2 max-w-[58ch]">
+                  <h3 className="font-display font-bold type-body text-ink">
+                    Highland coffee and fragrant lotus tea
+                  </h3>
+                  <p className="type-body text-text-secondary">
+                    Single-origin robusta and arabica harvests from Lam Dong and Dak Lak, packed fresh alongside northern lotus-scented teas with weight-accurate export shipping.
+                  </p>
+                </div>
+              </article>
+
+              <article className="lg:col-span-5 lg:mt-16 flex flex-col gap-5">
+                <div className="aspect-[3/4] w-full overflow-hidden rounded-[20px] bg-surface-soft">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/craft-ceramics.jpg"
+                    alt="Handmade Bat Trang celadon and cobalt ceramic vases with dark lacquer bowl"
+                    className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="flex flex-col gap-2 max-w-[48ch]">
+                  <h3 className="font-display font-bold type-body text-ink">
+                    Heritage ceramics and hand-finished lacquer
+                  </h3>
+                  <p className="type-body text-text-secondary">
+                    Small-batch stoneware, crackle-glaze celadon vessels, and multi-coat lacquerware wrapped for long-haul air transit before leaving Ho Chi Minh City.
+                  </p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          {/* Saigon Hub Export Section */}
+          <section
+            id="logistics"
+            className="w-full bg-surface-soft border-y border-border-light py-20 sm:py-28"
+          >
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+              <div className="lg:col-span-5 flex flex-col gap-5">
+                <h2 className="type-heading text-ink">
+                  Every parcel inspected in Saigon before takeoff
+                </h2>
+                <p className="type-body text-text-secondary max-w-[58ch]">
+                  Sellers drop finished orders at our Ho Chi Minh City export hub. Our team verifies item condition, applies protective ceramic and food-grade packaging, and handles customs documentation.
+                </p>
+                <p className="type-body text-text-secondary max-w-[58ch]">
+                  Buyers see the exact product price, export packaging fee, and weight-based air shipping cost upfront before checkout.
+                </p>
+              </div>
+
+              <div className="lg:col-span-7">
+                <div className="aspect-[16/9] w-full overflow-hidden rounded-[20px] bg-white border border-border-light">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/saigon-hub.jpg"
+                    alt="Protective corrugated craft packaging and ceramic vessel prepared for export at Saigon Hub"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Interactive Workspaces Section */}
+          <section
+            id="workspaces"
+            className="max-w-7xl mx-auto w-full px-5 sm:px-8 py-20 sm:py-28 flex flex-col gap-10"
+          >
+            <div className="max-w-2xl flex flex-col gap-3">
+              <h2 className="type-heading text-ink">
+                Try all three marketplace workspaces
+              </h2>
+              <p className="type-body text-text-secondary max-w-[60ch]">
+                Switch between the buyer storefront, Vietnamese seller studio, and Saigon Hub logistics console using pre-seeded demo accounts.
+              </p>
+            </div>
+
+            <LandingInteractive />
+          </section>
+
+          {/* Closing Deep Maritime Ink Band */}
+          <section className="w-full bg-ink text-white py-20 sm:py-24">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col md:flex-row md:items-end justify-between gap-8">
+              <div className="max-w-xl flex flex-col gap-4">
+                <h2 className="type-heading text-white">
+                  Start buying or selling across borders
+                </h2>
+                <p className="type-body text-white/80 max-w-[54ch]">
+                  Create a buyer account to shop directly from Vietnam, or open a seller studio to export your workshop catalog worldwide.
+                </p>
+              </div>
+              <div className="shrink-0">
                 <Link
                   href="/register"
-                  className="btn-secondary px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-center"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-white text-ink hover:bg-surface-soft font-semibold px-8 py-3.5 type-body transition-[background-color,transform] duration-200 active:scale-[0.98]"
                 >
-                  Sell on Kialna
+                  <span>Create an account</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
-
-              {/* 3-Up Feature Tiles */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mt-1 pt-4 border-t border-border-light">
-                <div className="flex flex-col gap-2 p-3 sm:p-3.5 rounded-2xl bg-surface-soft border border-border-light text-left">
-                  <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-brand-primary shadow-xs">
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-text-primary">Vietnam Direct</h3>
-                    <p className="text-[11px] text-text-secondary mt-0.5 leading-snug">Authentic goods straight from producers, merchants, and artisans across Vietnam.</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2 p-3 sm:p-3.5 rounded-2xl bg-surface-soft border border-border-light text-left">
-                  <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-brand-accent shadow-xs">
-                    <Shield className="h-3.5 w-3.5" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-text-primary">Transparent Pricing</h3>
-                    <p className="text-[11px] text-text-secondary mt-0.5 leading-snug">Fair VND seller prices converted to USD with itemized export shipping.</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2 p-3 sm:p-3.5 rounded-2xl bg-surface-soft border border-border-light text-left">
-                  <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-purple-600 shadow-xs">
-                    <Truck className="h-3.5 w-3.5" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-text-primary">Saigon to U.S. Express</h3>
-                    <p className="text-[11px] text-text-secondary mt-0.5 leading-snug">Saigon Hub quality inspection with expedited air transit to your door.</p>
-                  </div>
-                </div>
-              </div>
             </div>
-
-            {/* Right Card / Interactive Demo Column */}
-            <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none">
-              <div className="card-primary rounded-[32px] p-6 sm:p-8 flex flex-col gap-5 border border-border-light shadow-sm">
-                <div className="flex items-center justify-between border-b border-border-light pb-4">
-                  <div className="flex items-center gap-2">
-                    <div className="h-2.5 w-2.5 rounded-full bg-brand-accent" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-text-secondary">Demo Access</span>
-                  </div>
-                  <span className="text-[10px] text-white font-bold bg-brand-primary px-3 py-1 rounded-full">
-                    Instant Sandbox
-                  </span>
-                </div>
-
-                <div className="flex flex-col gap-3">
-                  <p className="text-xs text-text-secondary leading-relaxed">
-                    Test the three integrated personas with pre-seeded credentials:
-                  </p>
-
-                  <div className="flex flex-col gap-2.5">
-                    <Link
-                      href="/login"
-                      className="p-3.5 rounded-2xl border border-border-light hover:border-brand-primary bg-white hover:bg-surface-soft transition-all flex items-center justify-between group shadow-xs"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-surface-soft flex items-center justify-center text-brand-primary group-hover:scale-105 transition-transform">
-                          <ShoppingBag className="h-4 w-4" />
-                        </div>
-                        <div className="text-left">
-                          <div className="text-xs font-bold text-text-primary">Vietnamese Seller Studio</div>
-                          <div className="text-[10px] text-text-secondary">Manage product inventory, local pricing & global export orders</div>
-                        </div>
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-text-secondary group-hover:text-brand-primary transition-colors" />
-                    </Link>
-
-                    <Link
-                      href="/login"
-                      className="p-3.5 rounded-2xl border border-border-light hover:border-brand-primary bg-white hover:bg-surface-soft transition-all flex items-center justify-between group shadow-xs"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-surface-soft flex items-center justify-center text-brand-accent group-hover:scale-105 transition-transform">
-                          <User className="h-4 w-4" />
-                        </div>
-                        <div className="text-left">
-                          <div className="text-xs font-bold text-text-primary">U.S. & Global Buyer Store</div>
-                          <div className="text-[10px] text-text-secondary">Shop authentic Vietnamese products with dual VND to USD pricing</div>
-                        </div>
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-text-secondary group-hover:text-brand-primary transition-colors" />
-                    </Link>
-
-                    <Link
-                      href="/login"
-                      className="p-3.5 rounded-2xl border border-border-light hover:border-brand-primary bg-white hover:bg-surface-soft transition-all flex items-center justify-between group shadow-xs"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-surface-soft flex items-center justify-center text-purple-600 group-hover:scale-105 transition-transform">
-                          <Shield className="h-4 w-4" />
-                        </div>
-                        <div className="text-left">
-                          <div className="text-xs font-bold text-text-primary">Saigon Hub</div>
-                          <div className="text-[10px] text-text-secondary">Manage 6-stage quality inspection, customs & air transit</div>
-                        </div>
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-text-secondary group-hover:text-brand-primary transition-colors" />
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-border-light flex items-center justify-between text-xs text-text-secondary">
-                  <span>Demo password:</span>
-                  <span className="font-mono text-text-primary font-bold bg-surface-soft px-2 py-0.5 rounded-md">password123</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Oceanic Cerulean Promo Strip Banner */}
-          <div className="card-promo-strip p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl relative overflow-hidden">
-            {/* Ambient subtle glow orbs */}
-            <div className="absolute -top-24 -right-24 w-80 h-80 bg-sky-400/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-teal-400/20 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="flex flex-col gap-2 max-w-xl text-center md:text-left relative z-10">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
-                Cross-Border Export & Delivery
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                Saigon Hub to Your Doorstep Worldwide
-              </h2>
-              <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
-                Every order is inspected at our Saigon Hub for protective export packaging, customs clearance, and expedited air shipping directly to buyers in the U.S. and worldwide.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3 shrink-0 relative z-10">
-              <Link
-                href="/login"
-                className="bg-white hover:bg-sky-50 text-[#0c3e5e] font-bold px-8 py-3.5 text-sm rounded-full shadow-lg transition-all flex items-center justify-center cursor-pointer active:scale-98"
-              >
-                Start Shopping
-              </Link>
-            </div>
-          </div>
+          </section>
         </main>
 
-        {/* Footer */}
-        <footer className="w-full border-t border-border-light bg-white py-8 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-text-secondary">
-            <div className="flex items-center gap-2">
-              <KialnaLogo size={20} />
-              <span>&copy; {new Date().getFullYear()} Kialna Marketplace.</span>
+        {/* Minimal Footer */}
+        <footer className="w-full border-t border-border-light bg-bg-primary py-8 px-5 sm:px-8">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 type-sm text-text-secondary">
+            <div className="flex items-center gap-2.5">
+              <KialnaLogo size={22} />
+              <span className="font-display font-bold text-ink">Kialna</span>
+              <span>&copy; {new Date().getFullYear()}</span>
             </div>
-            <div className="flex gap-6 sm:pr-36">
-              <span>Ho Chi Minh hub</span>
-            </div>
+            <div className="sm:pr-36">Ho Chi Minh City Export Hub</div>
           </div>
         </footer>
 

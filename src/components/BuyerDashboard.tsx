@@ -361,9 +361,9 @@ export default function BuyerDashboard({
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-white dark:bg-zinc-950 font-sans pb-20 md:pb-8 text-text-primary">
+    <div className="flex flex-col min-h-screen bg-bg-primary dark:bg-zinc-950 font-sans pb-20 md:pb-8 text-text-primary">
       {/* 1. Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light dark:border-zinc-800 px-4 sm:px-6 lg:px-8 py-3.5">
+      <header className="sticky top-0 z-30 bg-white/92 dark:bg-zinc-950/95 backdrop-blur-md border-b border-border-light dark:border-zinc-800 px-4 sm:px-6 lg:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 shrink-0">
             {user.logo && !logoError ? (
@@ -371,56 +371,56 @@ export default function BuyerDashboard({
               <img
                 src={user.logo}
                 alt={user.name}
-                className="h-9 w-9 rounded-full object-cover border border-border-light dark:border-zinc-700 shadow-sm"
+                className="h-9 w-9 rounded-full object-cover border border-border-light dark:border-zinc-700"
                 onError={() => setLogoError(true)}
               />
             ) : (
               <KialnaLogo size={36} />
             )}
             <div>
-              <h1 className="text-base font-bold text-ink dark:text-white tracking-tight leading-tight">
-                {user.name || "Kialna Shop"}
+              <h1 className="font-display text-lg font-extrabold text-ink dark:text-white tracking-[-0.02em] leading-tight">
+                {user.name || "Kialna"}
               </h1>
-              <p className="text-[11px] text-text-secondary dark:text-slate-300 font-medium tracking-wide leading-tight mt-0.5">
-                {isVi ? "Sàn thương mại Việt Nam - Hoa Kỳ" : "Vietnam to U.S. Marketplace"}
+              <p className="type-sm text-text-secondary dark:text-slate-300 leading-tight">
+                {isVi ? "Sàn thương mại Việt Nam - Hoa Kỳ" : "Vietnam to U.S. marketplace"}
               </p>
             </div>
           </div>
 
-          {/* Desktop Navigation Switcher (Meta Pill Group) */}
-          <div className="hidden md:flex items-center gap-1 bg-surface-soft p-1 rounded-full border border-border-light">
+          {/* Desktop Navigation Switcher */}
+          <div className="hidden md:flex items-center gap-1 bg-surface-soft dark:bg-zinc-900 p-1 rounded-full border border-border-light dark:border-zinc-800">
             <button
               onClick={() => setActiveView("browse")}
-              className={`px-5 py-2 rounded-full text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-5 py-2 rounded-full type-sm font-semibold transition-[background-color,color] duration-150 flex items-center gap-2 cursor-pointer ${
                 activeView === "browse"
-                  ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
-                  : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
+                  ? "bg-ink text-white"
+                  : "text-text-secondary dark:text-slate-300 hover:text-ink dark:hover:text-white"
               }`}
             >
               <Compass className="h-4 w-4" />
-              <span>{isVi ? "Khám phá Sản phẩm" : "Explore Products"}</span>
+              <span>{isVi ? "Khám phá sản phẩm" : "Explore products"}</span>
             </button>
             <button
               onClick={() => setActiveView("orders")}
-              className={`px-5 py-2 rounded-full text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-5 py-2 rounded-full type-sm font-semibold transition-[background-color,color] duration-150 flex items-center gap-2 cursor-pointer ${
                 activeView === "orders"
-                  ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
-                  : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
+                  ? "bg-ink text-white"
+                  : "text-text-secondary dark:text-slate-300 hover:text-ink dark:hover:text-white"
               }`}
             >
               <Clock className="h-4 w-4" />
-              <span>{isVi ? "Đơn hàng của tôi" : "My Orders"}</span>
+              <span>{isVi ? "Đơn hàng của tôi" : "My orders"}</span>
             </button>
             <button
               onClick={() => setActiveView("profile")}
-              className={`px-5 py-2 rounded-full text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-5 py-2 rounded-full type-sm font-semibold transition-[background-color,color] duration-150 flex items-center gap-2 cursor-pointer ${
                 activeView === "profile"
-                  ? "bg-gradient-to-r from-[#0c3e5e] to-[#0369a1] text-white shadow-sm font-bold"
-                  : "text-text-secondary hover:text-[#164e63] hover:bg-sky-50/70"
+                  ? "bg-ink text-white"
+                  : "text-text-secondary dark:text-slate-300 hover:text-ink dark:hover:text-white"
               }`}
             >
               <User className="h-4 w-4" />
-              <span>{isVi ? "Hồ sơ của tôi" : "My Profile"}</span>
+              <span>{isVi ? "Hồ sơ của tôi" : "My profile"}</span>
             </button>
           </div>
 
@@ -455,7 +455,7 @@ export default function BuyerDashboard({
             >
               <ShoppingBag className="h-4.5 w-4.5" />
               {cart.length > 0 && (
-                <span className="absolute -top-1 -right-1 bg-brand-primary text-white text-[9px] font-bold h-4 w-4 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                <span className="absolute -top-1 -right-1 bg-brand-primary text-white text-[11px] font-bold h-5 w-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm tabular-nums">
                   {cart.reduce((sum, item) => sum + item.quantity, 0)}
                 </span>
               )}
@@ -468,35 +468,37 @@ export default function BuyerDashboard({
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
         {/* VIEW A: BROWSE */}
         {activeView === "browse" && (
-          <div className="flex flex-col gap-8 animate-in fade-in duration-200">
-            {/* Meta Dark Promo Strip */}
-            <div className="card-promo-strip p-8 sm:p-10 md:p-12 text-white shadow-xl relative overflow-hidden">
-              <div className="relative z-10 flex flex-col gap-3 max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white/90 text-[11px] font-semibold tracking-wide backdrop-blur-sm border border-white/15 w-fit">
-                  <Sparkles className="h-3 w-3 text-white" />{" "}
+          <div className="flex flex-col gap-8">
+            {/* Editorial Storefront Header Strip */}
+            <div className="bg-ink text-white rounded-[22px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+              <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center gap-3">
+                <h2 className="type-heading text-white">
                   {isVi
-                    ? "Đặc sản & Hàng Việt Nam Chính gốc Giao tận nơi"
-                    : "Authentic Vietnamese Products Direct to You"}
-                </span>
-                <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight leading-tight">
-                  {isVi
-                    ? "Đặc sản Việt Nam & Thủ công Mỹ nghệ Truyền thống"
-                    : "Authentic Vietnamese Goods & Heritage Crafts"}
+                    ? "Đặc sản Việt Nam và thủ công mỹ nghệ chính gốc"
+                    : "Authentic Vietnamese goods & heritage crafts"}
                 </h2>
-                <p className="text-xs sm:text-sm text-white/70 leading-relaxed font-normal max-w-xl">
+                <p className="type-body text-white/80 max-w-[54ch]">
                   {isVi
-                    ? "Cà phê Tây Nguyên, gốm sứ truyền thống, trà thảo mộc, lụa tơ tằm và đặc sản địa phương chính gốc từ các hộ kinh doanh và nghệ nhân Việt Nam. Đóng gói và vận chuyển đường hàng không từ Saigon Hub đi Mỹ và toàn cầu."
-                    : "Specialty highland coffee, heritage ceramics, organic teas, textiles, and authentic local goods sourced directly from Vietnamese sellers and producers. Dispatched via our Saigon Hub to the U.S. & worldwide."}
+                    ? "Cà phê Tây Nguyên, gốm sứ Bát Tràng, trà thảo mộc và lụa tơ tằm từ các nghệ nhân Việt Nam, kiểm định và gửi hàng không từ Saigon Hub."
+                    : "Highland coffee, hand-thrown ceramics, organic teas, and small-batch goods sourced directly from Vietnamese workshops and shipped via Saigon Hub."}
                 </p>
               </div>
-              <div className="absolute right-0 bottom-0 translate-y-12 translate-x-8 opacity-15 pointer-events-none">
-                <KialnaLogo size={280} />
+              <div className="hidden lg:block lg:col-span-5 relative min-h-[200px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/craft-coffee.jpg"
+                  alt="Vietnamese highland coffee and celadon ceramic cup"
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-r from-[#072130] via-[#072130]/20 to-transparent"
+                />
               </div>
             </div>
 
-            {/* Search & Categories Bar (Meta Pill Controls) */}
+            {/* Search & Categories Bar */}
             <div className="flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
-              {/* Search Pill Input */}
               <div className="relative flex-1 md:max-w-md">
                 <input
                   type="text"
@@ -507,22 +509,25 @@ export default function BuyerDashboard({
                       ? "Tìm sản phẩm Việt Nam, cà phê, thủ công mỹ nghệ, trà..."
                       : "Search Vietnamese products, coffee, crafts, teas..."
                   }
-                  className="search-pill w-full pl-11 text-xs focus:bg-white transition-all outline-none"
+                  className="search-pill w-full pl-11 outline-none"
                 />
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary pointer-events-none" />
               </div>
 
-              {/* Categories Pills */}
-              <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap">
+              <div
+                role="tablist"
+                aria-label={isVi ? "Danh mục sản phẩm" : "Product categories"}
+                className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap"
+              >
                 {categories.map((cat) => (
                   <button
                     key={cat}
+                    role="tab"
+                    aria-selected={selectedCategory === cat}
                     onClick={() => setSelectedCategory(cat)}
-                    className={`inline-flex items-center justify-center px-5 py-2 rounded-full text-[13px] whitespace-nowrap transition-all cursor-pointer border ${
-                      selectedCategory === cat
-                        ? "bg-[#164e63] text-white border-[#164e63] font-bold shadow-sm"
-                        : "bg-white text-text-primary border-border-hairline hover:bg-sky-50/60 font-semibold"
-                    }`}
+                    className={
+                      selectedCategory === cat ? "btn-pill-tab-active" : "btn-pill-tab"
+                    }
                   >
                     {translateCategory(cat, lang)}
                   </button>
@@ -531,7 +536,7 @@ export default function BuyerDashboard({
             </div>
 
             {/* Products Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
               {filteredProducts.length > 0 ? (
                 filteredProducts.map((p) => {
                   let imageList = [];
@@ -549,7 +554,7 @@ export default function BuyerDashboard({
                         setSelectedProduct(p);
                         setDetailQuantity(1);
                       }}
-                      className="card-product group cursor-pointer"
+                      className="card-product flex flex-col group cursor-pointer"
                     >
                       {/* Thumbnail container on Soft Surface */}
                       <div className="aspect-square bg-surface-soft overflow-hidden relative border-b border-border-light flex items-center justify-center">
@@ -557,46 +562,47 @@ export default function BuyerDashboard({
                         <img
                           src={imageUrl}
                           alt={p.name}
-                          className="w-full h-full object-contain p-1 group-hover:scale-105 transition-transform duration-300"
+                          className="w-full h-full object-contain p-2 group-hover:scale-[1.03] transition-transform duration-300 ease-out"
                           onError={(e) => {
                             e.currentTarget.src = "/file.svg";
                           }}
                         />
-                        {/* Out of Stock overlay */}
-                        {isOutOfStock ? (
-                          <div className="absolute inset-0 bg-black/50 flex items-center justify-center backdrop-blur-[1px]">
-                            <span className="text-[10px] uppercase font-bold tracking-wider text-white bg-red-600 px-2.5 py-0.5 rounded-full shadow-sm">
-                              {isVi ? "Hết hàng" : "Out of Stock"}
+                        {isOutOfStock && (
+                          <div className="absolute inset-0 bg-ink/60 flex items-center justify-center backdrop-blur-[1px]">
+                            <span className="type-sm font-semibold text-white">
+                              {isVi ? "Hết hàng" : "Out of stock"}
                             </span>
                           </div>
-                        ) : isLowStock ? (
-                          <span className="absolute top-2.5 left-2.5 text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white shadow-sm leading-none uppercase tracking-wide">
-                            {isVi ? `Còn ${p.inventory}` : `Only ${p.inventory} left`}
-                          </span>
-                        ) : null}
+                        )}
                       </div>
 
                       {/* Info */}
                       <div className="p-4 sm:p-5 flex flex-col gap-2 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-[10px] text-text-secondary uppercase font-semibold tracking-wider truncate">
+                        <div className="flex items-center justify-between gap-2 type-sm text-text-secondary">
+                          <span className="truncate">
                             {translateCategory(p.category, lang)}
                           </span>
-                          <span className="text-[10px] text-text-secondary inline-flex items-center gap-0.5 bg-surface-soft px-1.5 py-0.5 rounded-md border border-border-light shrink-0">
-                            <Scale className="h-2.5 w-2.5 text-brand-primary" />
-                            <span>{formatProductWeight(getProductWeightKg(p), p.weightUnit)}</span>
+                          <span className="shrink-0 tabular-nums">
+                            {formatProductWeight(getProductWeightKg(p), p.weightUnit)}
                           </span>
                         </div>
-                        <h3 className="text-sm font-bold text-ink line-clamp-2 leading-snug group-hover:text-brand-primary transition-colors flex-1">
+                        <h3 className="font-display type-body font-bold text-ink line-clamp-2 leading-snug group-hover:text-brand-primary transition-colors flex-1">
                           {translateProductName(p.name, lang)}
                         </h3>
-                        <div className="mt-1 flex flex-col pt-1">
-                          <span className="text-sm sm:text-base font-bold text-brand-primary tracking-tight">
-                            ${(p.basePrice / EXCHANGE_RATE).toFixed(2)} USD
-                          </span>
-                          <span className="text-[10px] text-text-secondary font-medium leading-none mt-0.5">
-                            {p.basePrice.toLocaleString()} VND
-                          </span>
+                        <div className="mt-1 flex items-baseline justify-between gap-2 pt-2 border-t border-border-light">
+                          <div className="flex flex-col">
+                            <span className="type-body font-bold text-ink tabular-nums">
+                              ${(p.basePrice / EXCHANGE_RATE).toFixed(2)} USD
+                            </span>
+                            <span className="type-sm text-text-secondary tabular-nums">
+                              {p.basePrice.toLocaleString()} VND
+                            </span>
+                          </div>
+                          {isLowStock && (
+                            <span className="type-sm font-medium text-amber-700 shrink-0 tabular-nums">
+                              {isVi ? `Còn ${p.inventory}` : `${p.inventory} left`}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>

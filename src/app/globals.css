@@ -1,28 +1,37 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 :root {
-  --bg-primary: #FFFFFF;
+  /* Architectural Gallery Porcelain & Deep Maritime Ink Palette */
+  --bg-primary: #F7F9FA;
   --bg-surface: #FFFFFF;
-  --bg-surface-soft: #F1F4F7;
-  --brand-primary: #0284C7; /* Cerulean Breeze Sky 600 */
-  --brand-primary-deep: #0369A1; /* Sky 700 */
-  --brand-primary-soft: #38BDF8; /* Sky 400 */
-  --brand-accent: #0D9488; /* Mint Teal Accent */
-  --ink: #0C2B3D; /* Deep Oceanic Petroleum */
-  --ink-button: #0E3D54; /* Deep Oceanic Slate */
-  --ink-deep: #164E63; /* Matches KIALNA logo */
-  --text-primary: #0F172A;
-  --text-secondary: #52657A;
-  --border-light: #E0E7ED;
-  --border-hairline: #CBD5E1;
+  --bg-surface-soft: #EDF2F5;
+  --brand-primary: #0284C7;
+  --brand-primary-deep: #0369A1;
+  --brand-primary-soft: #38BDF8;
+  --brand-accent: #0D9488;
+  --ink: #072130;
+  --ink-button: #0B2D40;
+  --ink-deep: #103A4F;
+  --text-primary: #0A1E2B;
+  --text-secondary: #486070;
+  --border-light: #DCE5EC;
+  --border-hairline: #C5D3DE;
   --color-success: #0D9488;
-  --color-warning: #F59E0B;
+  --color-warning: #D97706;
   --color-critical: #E11D48;
+
+  /* 3-Size Body Typography Scale */
+  --text-heading: clamp(1.625rem, 2.5vw, 2.25rem);
+  --text-body: 1rem;
+  --text-sm: 0.875rem;
+
+  /* Motion Timing */
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-display), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-bg-primary: var(--bg-primary);
   --color-bg-surface: var(--bg-surface);
   --color-bg-surface-soft: var(--bg-surface-soft);
@@ -38,127 +47,202 @@
   --color-text-secondary: var(--text-secondary);
   --color-border-light: var(--border-light);
   --color-border-hairline: var(--border-hairline);
-  
+
   --radius-full: 9999px;
-  --radius-xxxl: 32px;
-  --radius-xxl: 24px;
-  --radius-xl: 16px;
-  --radius-lg: 12px;
+  --radius-xxxl: 28px;
+  --radius-xxl: 20px;
+  --radius-xl: 14px;
+  --radius-lg: 10px;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.55;
   letter-spacing: -0.01em;
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Custom Meta Commerce Design System Component Utilities */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Purposeful Entrance Keyframes */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hero-rise {
+  animation: hero-rise 680ms var(--ease-out-expo) both;
+}
+
+.animate-hero-rise-delay {
+  animation: hero-rise 680ms var(--ease-out-expo) 110ms both;
+}
+
+.animate-hero-rise-delay-2 {
+  animation: hero-rise 680ms var(--ease-out-expo) 220ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-hero-rise,
+  .animate-hero-rise-delay,
+  .animate-hero-rise-delay-2 {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Kialna Design System Component Utilities */
 @layer components {
-  /* Saturated Cerulean Buy CTA Button (Pill 100px) */
+  .type-heading {
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+  }
+
+  .type-body {
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
+  .type-sm {
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  /* Primary Action Button */
   .btn-primary {
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    background-color: var(--brand-primary);
     color: #ffffff;
     border-radius: 9999px;
-    min-height: 44px;
+    min-height: 46px;
     padding: 12px 26px;
-    font-weight: 700;
-    font-size: 14px;
+    font-weight: 600;
+    font-size: var(--text-sm);
     letter-spacing: -0.01em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    transition: all 0.18s ease-in-out;
+    transition: background-color 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo), box-shadow 180ms var(--ease-out-expo);
     cursor: pointer;
     border: none;
-    box-shadow: 0 4px 14px -3px rgba(2, 132, 199, 0.4);
+    box-shadow: 0 2px 10px -2px rgba(2, 132, 199, 0.35);
   }
 
   .btn-primary:hover {
-    background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
-    box-shadow: 0 6px 20px -3px rgba(2, 132, 199, 0.5);
+    background-color: var(--brand-primary-deep);
+    box-shadow: 0 8px 20px -6px rgba(3, 105, 161, 0.45);
   }
 
   .btn-primary:active {
     transform: scale(0.98);
   }
 
-  /* Oceanic Ink Pill Marketing CTA Button */
+  /* Deep Maritime Ink CTA Button */
   .btn-ink {
-    background: linear-gradient(135deg, #0e3d54 0%, #164e63 100%);
+    background-color: var(--ink);
     color: #ffffff;
     border-radius: 9999px;
-    min-height: 44px;
+    min-height: 46px;
     padding: 12px 26px;
-    font-weight: 700;
-    font-size: 14px;
+    font-weight: 600;
+    font-size: var(--text-sm);
     letter-spacing: -0.01em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    transition: all 0.18s ease-in-out;
+    transition: background-color 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo), box-shadow 180ms var(--ease-out-expo);
     cursor: pointer;
     border: none;
-    box-shadow: 0 4px 14px -3px rgba(14, 61, 84, 0.3);
+    box-shadow: 0 4px 14px -4px rgba(7, 33, 48, 0.35);
   }
 
   .btn-ink:hover {
-    background: linear-gradient(135deg, #082838 0%, #0e3d54 100%);
-    box-shadow: 0 6px 20px -3px rgba(14, 61, 84, 0.4);
+    background-color: var(--ink-deep);
   }
 
   .btn-ink:active {
     transform: scale(0.98);
   }
 
-  /* Secondary Outlined Ghost Button */
+  /* Secondary Outlined Button */
   .btn-secondary {
     background-color: transparent;
-    color: #164e63;
-    border: 2px solid #164e63;
+    color: var(--ink);
+    border: 1.5px solid var(--border-hairline);
     border-radius: 9999px;
-    min-height: 44px;
-    padding: 10px 24px;
-    font-weight: 700;
-    font-size: 14px;
+    min-height: 46px;
+    padding: 11px 24px;
+    font-weight: 600;
+    font-size: var(--text-sm);
     letter-spacing: -0.01em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    transition: all 0.18s ease-in-out;
+    transition: background-color 180ms var(--ease-out-expo), border-color 180ms var(--ease-out-expo), color 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo);
     cursor: pointer;
   }
 
   .btn-secondary:hover {
-    background-color: #f0f9ff;
-    border-color: #0284c7;
-    color: #0284c7;
+    background-color: var(--bg-surface-soft);
+    border-color: var(--ink);
+    color: var(--ink);
   }
 
   .btn-secondary:active {
     transform: scale(0.98);
   }
 
-  /* Category Navigation Pill */
+  /* Category Filter Tabs */
   .btn-pill-tab {
-    background-color: #ffffff;
-    color: var(--text-primary);
-    border: 1px solid var(--border-hairline);
+    background-color: transparent;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
     border-radius: 9999px;
-    padding: 8px 18px;
+    padding: 8px 16px;
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--text-sm);
     letter-spacing: -0.01em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.15s ease-in-out;
+    transition: background-color 160ms var(--ease-out-expo), color 160ms var(--ease-out-expo);
     cursor: pointer;
     white-space: nowrap;
     box-sizing: border-box;
@@ -166,29 +250,29 @@ body {
 
   .btn-pill-tab:hover {
     background-color: var(--bg-surface-soft);
+    color: var(--ink);
   }
 
   .btn-pill-tab-active {
-    background-color: var(--ink-deep);
+    background-color: var(--ink);
     color: #ffffff;
-    border: 1px solid var(--ink-deep);
+    border: 1px solid var(--ink);
     border-radius: 9999px;
-    padding: 8px 18px;
-    font-weight: 700;
-    font-size: 13px;
+    padding: 8px 16px;
+    font-weight: 600;
+    font-size: var(--text-sm);
     letter-spacing: -0.01em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.15s ease-in-out;
+    transition: background-color 160ms var(--ease-out-expo), color 160ms var(--ease-out-expo);
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     box-sizing: border-box;
   }
 
   .btn-pill-tab-active:hover {
-    background-color: var(--ink-button);
+    background-color: var(--ink-deep);
   }
 
   /* Standard Input Field */
@@ -197,66 +281,65 @@ body {
     border: 1px solid var(--border-hairline);
     border-radius: 12px;
     padding: 12px 16px;
-    font-size: 14px;
+    font-size: var(--text-sm);
     color: var(--text-primary);
     background-color: var(--bg-surface);
     outline: none;
-    transition: all 0.15s ease-in-out;
+    transition: border-color 160ms var(--ease-out-expo), box-shadow 160ms var(--ease-out-expo), background-color 160ms var(--ease-out-expo);
   }
 
   .input-primary:focus {
     border-color: var(--brand-primary);
-    box-shadow: 0 0 0 3px rgba(0, 100, 224, 0.12);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
   }
 
-  /* Search Pill Input */
+  /* Search Input */
   .search-pill {
     min-height: 44px;
-    border: 1px solid transparent;
+    border: 1px solid var(--border-light);
     border-radius: 9999px;
     padding: 10px 18px;
-    font-size: 14px;
+    font-size: var(--text-sm);
     color: var(--text-primary);
-    background-color: var(--bg-surface-soft);
+    background-color: var(--bg-surface);
     outline: none;
-    transition: all 0.15s ease-in-out;
+    transition: border-color 160ms var(--ease-out-expo), box-shadow 160ms var(--ease-out-expo), background-color 160ms var(--ease-out-expo);
   }
 
   .search-pill:focus {
     background-color: #ffffff;
     border-color: var(--brand-primary);
-    box-shadow: 0 0 0 3px rgba(0, 100, 224, 0.12);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
   }
 
-  /* Standard Card (24px radius) */
+  /* Standard Surface Card */
   .card-primary {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-light);
-    border-radius: 24px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(7, 33, 48, 0.04);
   }
 
-  /* Product Card (Photography-first 24px-32px radius) */
+  /* Product Card */
   .card-product {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-light);
-    border-radius: 24px;
+    border-radius: 18px;
     overflow: hidden;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 220ms var(--ease-out-expo), border-color 220ms var(--ease-out-expo), box-shadow 220ms var(--ease-out-expo);
   }
 
   .card-product:hover {
     border-color: var(--border-hairline);
-    box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.08);
-    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -12px rgba(7, 33, 48, 0.12);
+    transform: translateY(-3px);
   }
 
-  /* Oceanic Cerulean Breeze Promo Strip (32px radius) */
+  /* Deep Maritime Ink Feature Band */
   .card-promo-strip {
-    background: linear-gradient(135deg, #0e4c68 0%, #0369a1 40%, #0284c7 70%, #0d9488 100%);
+    background-color: var(--ink);
     color: #ffffff;
-    border-radius: 32px;
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    box-shadow: 0 20px 45px -12px rgba(2, 132, 199, 0.4);
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
 }
