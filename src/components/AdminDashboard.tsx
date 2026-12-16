@@ -459,12 +459,13 @@ export default function AdminDashboard({
       return;
     }
 
+    const shouldMarkShipped = selectedOrder.status === "In Packaging";
     const res = await handleSaveTracking({
       orderId: selectedOrder.id,
       trackingCarrier: resolvedCarrier,
       trackingNumber: manifestTrackingNumber.trim(),
       trackingUrl: manifestTrackingUrl.trim() || undefined,
-      markAsShipped: false,
+      markAsShipped: shouldMarkShipped,
     });
 
     if (res.success) {
@@ -2128,18 +2129,31 @@ export default function AdminDashboard({
                 </select>
               </div>
 
-              {/* Shipment Tracking Section (available once Shipped or Delivered) */}
-              {(selectedOrder.status === "Shipped" || selectedOrder.status === "Delivered") && (
+              {/* Shipment Tracking Section (In Packaging, Shipped, or Delivered) */}
+              {selectedOrder.status === "In Packaging" ||
+              selectedOrder.status === "Shipped" ||
+              selectedOrder.status === "Delivered" ? (
                 <form
                   onSubmit={handleSaveManifestTracking}
                   className="p-4 sm:p-5 rounded-2xl border border-sky-200 bg-sky-50/50 flex flex-col gap-3"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-sky-200/70 pb-2.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <PackageCheck className="h-4 w-4 text-brand-primary" />
                       <span className="text-xs font-bold text-ink uppercase tracking-wider">
-                        {isVi ? "THÔNG TIN THEO DÕI VẬN ĐƠN" : "Shipment Tracking Details"}
+                        {selectedOrder.status === "In Packaging"
+                          ? isVi
+                            ? "XUẤT KHO & NHẬP MÃ VẬN ĐƠN"
+                            : "Dispatch & Shipment Tracking"
+                          : isVi
+                          ? "THÔNG TIN THEO DÕI VẬN ĐƠN"
+                          : "Shipment Tracking Details"}
                       </span>
+                      {selectedOrder.status === "In Packaging" && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200">
+                          {isVi ? "Sẵn sàng xuất kho" : "Ready to Ship"}
+                        </span>
+                      )}
                     </div>
                     {hasTrackingInfo(selectedOrder) &&
                       getTrackingLink(
@@ -2246,21 +2260,27 @@ export default function AdminDashboard({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
                     <span className="text-[11px] text-text-secondary">
-                      {isVi
+                      {selectedOrder.status === "In Packaging"
+                        ? isVi
+                          ? "Lưu mã vận đơn sẽ tự động chuyển đơn sang Đang vận chuyển và hiển thị cho người mua."
+                          : "Saving tracking will mark this order as Shipped and display it on the buyer's orders list."
+                        : isVi
                         ? "Hiển thị trực tiếp trên danh sách Đơn hàng của người mua."
                         : "Visible immediately on the buyer's orders list."}
                     </span>
                     <button
                       type="submit"
                       disabled={isSavingTracking}
-                      className="btn-primary rounded-full px-5 py-2 min-h-[38px] text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="btn-primary rounded-full px-5 py-2 min-h-[38px] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                     >
                       {isSavingTracking ? (
                         <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                       ) : manifestTrackingSaved ? (
                         <Check className="h-3.5 w-3.5" />
+                      ) : selectedOrder.status === "In Packaging" ? (
+                        <PackageCheck className="h-3.5 w-3.5" />
                       ) : (
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       )}
@@ -2269,6 +2289,10 @@ export default function AdminDashboard({
                           ? isVi
                             ? "Đã lưu vận đơn"
                             : "Tracking Saved"
+                          : selectedOrder.status === "In Packaging"
+                          ? isVi
+                            ? "Xuất kho & Lưu Mã Vận đơn"
+                            : "Mark Shipped & Save Tracking"
                           : isVi
                           ? "Lưu Mã Vận đơn"
                           : "Save Tracking"}
@@ -2276,6 +2300,15 @@ export default function AdminDashboard({
                     </button>
                   </div>
                 </form>
+              ) : (
+                <div className="px-4 py-3 rounded-2xl border border-border-light bg-surface-soft/70 flex items-center gap-2 text-[11px] text-text-secondary">
+                  <Truck className="h-4 w-4 text-brand-primary shrink-0" />
+                  <span>
+                    {isVi
+                      ? "Mã vận đơn có thể được nhập tại đây khi đơn hàng chuyển sang Đóng gói tại Hub hoặc Đang vận chuyển."
+                      : "Shipment tracking can be entered here once this order reaches In Packaging or Shipped."}
+                  </span>
+                </div>
               )}
 
               {/* Buyer & Seller Contact Profiles */}
