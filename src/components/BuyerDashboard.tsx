@@ -850,7 +850,12 @@ export default function BuyerDashboard({
 
       {/* 3. Product Details Modal Dialog (Meta Rounded-32 Card) */}
       {selectedProduct && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[4px] flex items-end md:items-center justify-center p-0 md:p-6 animate-in fade-in duration-200">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedProduct.name}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[4px] flex items-end md:items-center justify-center p-0 md:p-6 animate-in fade-in duration-200"
+        >
           <div className="bg-white w-full max-w-md md:max-w-4xl rounded-t-[32px] md:rounded-[32px] max-h-[85vh] md:max-h-[90vh] overflow-hidden flex flex-col md:flex-row animate-in slide-in-from-bottom md:zoom-in-95 duration-300 relative shadow-2xl border border-border-light">
             
             {/* Header image/video gallery on Soft Surface */}

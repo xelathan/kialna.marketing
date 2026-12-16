@@ -183,7 +183,7 @@ export default function MembersDirectoryClient({
             <LanguageToggle lang={lang} onChange={setLang} />
             <Link
               href="/"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold btn-secondary whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold btn-secondary dark:bg-zinc-900 dark:text-white dark:border-zinc-700 dark:hover:bg-zinc-800 dark:hover:border-zinc-500 whitespace-nowrap"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>{isVi ? "Về trang chính" : "Dashboard"}</span>

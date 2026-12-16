@@ -275,6 +275,30 @@ body {
     background-color: var(--ink-deep);
   }
 
+  @media (prefers-color-scheme: dark) {
+    .btn-pill-tab {
+      background-color: #18181b;
+      color: #e2e8f0;
+      border-color: #27272a;
+    }
+
+    .btn-pill-tab:hover {
+      background-color: #27272a;
+      color: #ffffff;
+      border-color: #3f3f46;
+    }
+
+    .btn-pill-tab-active {
+      background-color: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: #ffffff;
+    }
+
+    .btn-pill-tab-active:hover {
+      background-color: var(--brand-primary-deep);
+    }
+  }
+
   /* Standard Input Field */
   .input-primary {
     min-height: 46px;

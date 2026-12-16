@@ -728,7 +728,7 @@ export default function AdminDashboard({
 
               <button
                 onClick={() => setIsFeeModalOpen(true)}
-                className="btn-secondary rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="btn-secondary dark:bg-zinc-900 dark:text-white dark:border-zinc-700 dark:hover:bg-zinc-800 dark:hover:border-zinc-500 rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 title={isVi ? "Cấu hình Phí Vận chuyển & Dịch vụ" : "Configure Platform Fees"}
               >
                 <Settings className="h-4 w-4 shrink-0" />
