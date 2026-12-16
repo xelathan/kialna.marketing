@@ -4,6 +4,7 @@ import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   updateOrderStatus,
+  updateOrderTracking,
   updateFeeAmount,
   markOrderSellerPaid,
   resetOrderSellerPayout,
@@ -17,7 +18,14 @@ import RoleSwitcher from "./RoleSwitcher";
 import KialnaLogo from "./KialnaLogo";
 import UserManagementTab, { type MarketplaceUserSummary } from "./UserManagementTab";
 import ConfirmDialog from "./ConfirmDialog";
+import TrackingModal from "./TrackingModal";
 import { formatProductBasePrice, formatProductWeight } from "@/lib/weight";
+import {
+  SHIPPING_CARRIERS,
+  getTrackingLink,
+  hasTrackingInfo,
+  isPresetCarrier,
+} from "@/lib/tracking";
 import LanguageToggle, {
   usePortalLanguage,
   translateOrderStatus,
@@ -178,6 +186,38 @@ export default function AdminDashboard({
   const [payoutMethodInput, setPayoutMethodInput] = useState("VietQR Napas 247");
   const [payoutRefInput, setPayoutRefInput] = useState("");
 
+  // Shipment Tracking Modal & Manifest Inline Form State
+  const [trackingModalState, setTrackingModalState] = useState<{
+    order: any;
+    mode: "dispatch" | "edit";
+  } | null>(null);
+  const [isSavingTracking, setIsSavingTracking] = useState(false);
+  const [manifestCarrier, setManifestCarrier] = useState<string>("DHL Express");
+  const [manifestCustomCarrier, setManifestCustomCarrier] = useState<string>("");
+  const [manifestTrackingNumber, setManifestTrackingNumber] = useState<string>("");
+  const [manifestTrackingUrl, setManifestTrackingUrl] = useState<string>("");
+  const [manifestTrackingError, setManifestTrackingError] = useState<string>("");
+  const [manifestTrackingSaved, setManifestTrackingSaved] = useState<boolean>(false);
+
+  const openOrderManifest = (order: any) => {
+    const existingCarrier = order.trackingCarrier?.trim() || "";
+    if (!existingCarrier) {
+      setManifestCarrier("DHL Express");
+      setManifestCustomCarrier("");
+    } else if (isPresetCarrier(existingCarrier)) {
+      setManifestCarrier(existingCarrier);
+      setManifestCustomCarrier("");
+    } else {
+      setManifestCarrier("Other");
+      setManifestCustomCarrier(existingCarrier);
+    }
+    setManifestTrackingNumber(order.trackingNumber || "");
+    setManifestTrackingUrl(order.trackingUrl || "");
+    setManifestTrackingError("");
+    setManifestTrackingSaved(false);
+    setSelectedOrder(order);
+  };
+
   // Fee Config Modal State
   const [isFeeModalOpen, setIsFeeModalOpen] = useState(false);
   const [shippingFeeInput, setShippingFeeInput] = useState(String(initialFees.shipping));
@@ -254,8 +294,14 @@ export default function AdminDashboard({
     const matchesProduct = o.items.some((item: any) =>
       item.product.name.toLowerCase().includes(queryLower)
     );
+    const matchesTracking =
+      (o.trackingNumber && o.trackingNumber.toLowerCase().includes(queryLower)) ||
+      (o.trackingCarrier && o.trackingCarrier.toLowerCase().includes(queryLower));
 
-    return matchesStage && (matchesId || matchesBuyer || matchesSeller || matchesProduct);
+    return (
+      matchesStage &&
+      (matchesId || matchesBuyer || matchesSeller || matchesProduct || matchesTracking)
+    );
   });
 
   // Handler to advance order status
@@ -264,6 +310,14 @@ export default function AdminDashboard({
     if (currentIndex === -1 || currentIndex >= PIPELINE_STAGES.length - 1) return;
 
     const nextStatus = PIPELINE_STAGES[currentIndex + 1];
+    if (nextStatus === "Shipped") {
+      const targetOrder = orders.find((o) => o.id === orderId);
+      if (targetOrder) {
+        setTrackingModalState({ order: targetOrder, mode: "dispatch" });
+        return;
+      }
+    }
+
     handleSetStatus(orderId, nextStatus);
   };
 
@@ -273,16 +327,154 @@ export default function AdminDashboard({
       const result = await updateOrderStatus(orderId, nextStatus);
       if (result.success && result.order) {
         setOrders((prev) =>
-          prev.map((o) => (o.id === orderId ? { ...o, status: result.order.status } : o))
+          prev.map((o) =>
+            o.id === orderId
+              ? {
+                  ...o,
+                  status: result.order.status,
+                  shippedAt: result.order.shippedAt ?? o.shippedAt,
+                }
+              : o
+          )
         );
         if (selectedOrder && selectedOrder.id === orderId) {
-          setSelectedOrder((prev: any) => (prev ? { ...prev, status: result.order.status } : null));
+          setSelectedOrder((prev: any) =>
+            prev
+              ? {
+                  ...prev,
+                  status: result.order.status,
+                  shippedAt: result.order.shippedAt ?? prev.shippedAt,
+                }
+              : null
+          );
         }
+        router.refresh();
       } else {
         alert(result.error || "Failed to update status");
       }
       setActioningOrderId(null);
     });
+  };
+
+  const handleSaveTracking = async (payload: {
+    orderId: string;
+    trackingCarrier: string;
+    trackingNumber: string;
+    trackingUrl?: string;
+    markAsShipped: boolean;
+  }): Promise<{ success: boolean; error?: string }> => {
+    setIsSavingTracking(true);
+    setActioningOrderId(payload.orderId);
+    try {
+      const result = await updateOrderTracking(payload.orderId, {
+        trackingCarrier: payload.trackingCarrier,
+        trackingNumber: payload.trackingNumber,
+        trackingUrl: payload.trackingUrl,
+        markAsShipped: payload.markAsShipped,
+      });
+
+      if (result.success && result.order) {
+        const updatedFields = {
+          status: result.order.status,
+          trackingCarrier: result.order.trackingCarrier,
+          trackingNumber: result.order.trackingNumber,
+          trackingUrl: result.order.trackingUrl,
+          shippedAt: result.order.shippedAt,
+        };
+        setOrders((prev) =>
+          prev.map((o) => (o.id === payload.orderId ? { ...o, ...updatedFields } : o))
+        );
+        if (selectedOrder && selectedOrder.id === payload.orderId) {
+          setSelectedOrder((prev: any) => (prev ? { ...prev, ...updatedFields } : null));
+        }
+        router.refresh();
+        return { success: true };
+      }
+
+      return { success: false, error: result.error || "Failed to update tracking" };
+    } finally {
+      setIsSavingTracking(false);
+      setActioningOrderId(null);
+    }
+  };
+
+  const handleSkipTrackingDispatch = async (orderId: string) => {
+    setIsSavingTracking(true);
+    setActioningOrderId(orderId);
+    try {
+      const result = await updateOrderStatus(orderId, "Shipped");
+      if (result.success && result.order) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === orderId
+              ? {
+                  ...o,
+                  status: result.order.status,
+                  shippedAt: result.order.shippedAt ?? o.shippedAt,
+                }
+              : o
+          )
+        );
+        if (selectedOrder && selectedOrder.id === orderId) {
+          setSelectedOrder((prev: any) =>
+            prev
+              ? {
+                  ...prev,
+                  status: result.order.status,
+                  shippedAt: result.order.shippedAt ?? prev.shippedAt,
+                }
+              : null
+          );
+        }
+        router.refresh();
+      } else {
+        alert(result.error || "Failed to mark order as shipped");
+      }
+    } finally {
+      setIsSavingTracking(false);
+      setActioningOrderId(null);
+    }
+  };
+
+  const handleSaveManifestTracking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrder) return;
+    setManifestTrackingError("");
+    setManifestTrackingSaved(false);
+
+    const resolvedCarrier =
+      manifestCarrier === "Other" ? manifestCustomCarrier.trim() : manifestCarrier;
+
+    if (!resolvedCarrier) {
+      setManifestTrackingError(
+        isVi ? "Vui lòng chọn hoặc nhập tên đơn vị vận chuyển." : "Please enter a shipping carrier."
+      );
+      return;
+    }
+
+    if (!manifestTrackingNumber.trim()) {
+      setManifestTrackingError(
+        isVi ? "Vui lòng nhập mã vận đơn." : "Please enter a tracking number."
+      );
+      return;
+    }
+
+    const res = await handleSaveTracking({
+      orderId: selectedOrder.id,
+      trackingCarrier: resolvedCarrier,
+      trackingNumber: manifestTrackingNumber.trim(),
+      trackingUrl: manifestTrackingUrl.trim() || undefined,
+      markAsShipped: false,
+    });
+
+    if (res.success) {
+      setManifestTrackingSaved(true);
+      setTimeout(() => setManifestTrackingSaved(false), 2500);
+    } else {
+      setManifestTrackingError(
+        res.error || (isVi ? "Không thể lưu thông tin theo dõi." : "Failed to save tracking info.")
+      );
+    }
   };
 
   const handleMarkSellerPaid = (orderId: string) => {
@@ -1593,8 +1785,8 @@ export default function AdminDashboard({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
                 isVi
-                  ? "Tìm Mã đơn, Người mua, hoặc Người bán..."
-                  : "Search Order ID, Buyer, or Seller..."
+                  ? "Tìm Mã đơn, Mã vận đơn, Người mua, Người bán..."
+                  : "Search Order ID, Tracking #, Buyer, or Seller..."
               }
               className="search-pill w-full pl-11 text-xs focus:bg-white transition-all outline-none"
             />
@@ -1623,8 +1815,15 @@ export default function AdminDashboard({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {filteredOrders.length > 0 ? (
             filteredOrders.map((o) => {
-              const isActioning = actioningOrderId === o.id && isPending;
+              const isActioning = actioningOrderId === o.id && (isPending || isSavingTracking);
               const nextActionText = getNextActionText(o.status);
+              const isShippedOrDelivered = o.status === "Shipped" || o.status === "Delivered";
+              const orderHasTracking = hasTrackingInfo(o);
+              const trackingLink = getTrackingLink(
+                o.trackingCarrier,
+                o.trackingNumber,
+                o.trackingUrl
+              );
               const totalWeightKg = o.items.reduce(
                 (sum: number, item: any) =>
                   sum + (item.weightAtPurchase || item.product.weight || 0.5) * item.quantity,
@@ -1706,6 +1905,72 @@ export default function AdminDashboard({
                     </span>
                   </div>
 
+                  {/* Shipment Tracking Strip (once Shipped or Delivered) */}
+                  {isShippedOrDelivered && (
+                    <div
+                      className={`px-3 py-2.5 rounded-xl border text-[11px] flex flex-col gap-1.5 ${
+                        orderHasTracking
+                          ? "bg-sky-50/70 border-sky-200 text-sky-950"
+                          : "bg-amber-50/60 border-amber-200 text-amber-900"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold flex items-center gap-1.5 min-w-0 truncate">
+                          <PackageCheck className="h-3.5 w-3.5 shrink-0 text-brand-primary" />
+                          {orderHasTracking ? (
+                            <span className="truncate">
+                              {o.trackingCarrier || (isVi ? "Vận đơn" : "Tracking")}
+                            </span>
+                          ) : (
+                            <span>
+                              {isVi ? "Chưa cập nhật mã vận đơn" : "Tracking pending"}
+                            </span>
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setTrackingModalState({ order: o, mode: "edit" })}
+                          disabled={isPending || isSavingTracking}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${
+                            orderHasTracking
+                              ? "bg-white text-brand-primary border border-sky-200 hover:bg-sky-100/70"
+                              : "bg-brand-primary text-white hover:bg-brand-primary-deep"
+                          }`}
+                        >
+                          <Pencil className="h-2.5 w-2.5" />
+                          <span>
+                            {orderHasTracking
+                              ? isVi
+                                ? "Sửa"
+                                : "Edit"
+                              : isVi
+                              ? "Thêm Tracking"
+                              : "Add Tracking"}
+                          </span>
+                        </button>
+                      </div>
+
+                      {orderHasTracking && (
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <span className="font-mono text-[11px] font-bold text-ink truncate select-all">
+                            {o.trackingNumber}
+                          </span>
+                          {trackingLink && (
+                            <a
+                              href={trackingLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold text-brand-primary hover:underline shrink-0"
+                            >
+                              <span>{isVi ? "Tra cứu" : "Track"}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Locations summary */}
                   <div className="bg-surface-soft p-3 rounded-2xl border border-border-light text-[11px] text-text-secondary flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5 truncate">
@@ -1727,7 +1992,7 @@ export default function AdminDashboard({
                   {/* Action buttons footer */}
                   <div className="pt-2 border-t border-border-light flex gap-2 items-center justify-between">
                     <button
-                      onClick={() => setSelectedOrder(o)}
+                      onClick={() => openOrderManifest(o)}
                       className="btn-secondary rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
                     >
                       {isVi ? "Chi tiết & VietQR" : "Manifest"}
@@ -1736,7 +2001,7 @@ export default function AdminDashboard({
                     {nextActionText ? (
                       <button
                         onClick={() => handleAdvanceStatus(o.id, o.status)}
-                        disabled={isPending}
+                        disabled={isPending || isSavingTracking}
                         className="btn-primary text-xs py-2 px-4 rounded-full font-bold flex items-center gap-1.5 min-h-[38px] shadow-md shadow-brand-primary/20 cursor-pointer"
                       >
                         <span>{nextActionText}</span>
@@ -1853,7 +2118,7 @@ export default function AdminDashboard({
                   value={selectedOrder.status}
                   onChange={(e) => handleSetStatus(selectedOrder.id, e.target.value)}
                   className="input-primary py-1.5 px-3 text-xs min-h-[38px] rounded-xl cursor-pointer"
-                  disabled={isPending}
+                  disabled={isPending || isSavingTracking}
                 >
                   {PIPELINE_STAGES.map((st) => (
                     <option key={st} value={st}>
@@ -1862,6 +2127,156 @@ export default function AdminDashboard({
                   ))}
                 </select>
               </div>
+
+              {/* Shipment Tracking Section (available once Shipped or Delivered) */}
+              {(selectedOrder.status === "Shipped" || selectedOrder.status === "Delivered") && (
+                <form
+                  onSubmit={handleSaveManifestTracking}
+                  className="p-4 sm:p-5 rounded-2xl border border-sky-200 bg-sky-50/50 flex flex-col gap-3"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-sky-200/70 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <PackageCheck className="h-4 w-4 text-brand-primary" />
+                      <span className="text-xs font-bold text-ink uppercase tracking-wider">
+                        {isVi ? "THÔNG TIN THEO DÕI VẬN ĐƠN" : "Shipment Tracking Details"}
+                      </span>
+                    </div>
+                    {hasTrackingInfo(selectedOrder) &&
+                      getTrackingLink(
+                        selectedOrder.trackingCarrier,
+                        selectedOrder.trackingNumber,
+                        selectedOrder.trackingUrl
+                      ) && (
+                        <a
+                          href={
+                            getTrackingLink(
+                              selectedOrder.trackingCarrier,
+                              selectedOrder.trackingNumber,
+                              selectedOrder.trackingUrl
+                            ) || "#"
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-primary hover:underline"
+                        >
+                          <span>{isVi ? "Mở link tra cứu" : "Open Carrier Link"}</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                  </div>
+
+                  {manifestTrackingError && (
+                    <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-600 flex items-center gap-1.5">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      <span>{manifestTrackingError}</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-ink">
+                        {isVi ? "Đơn vị vận chuyển *" : "Shipping Carrier *"}
+                      </label>
+                      <select
+                        value={manifestCarrier}
+                        onChange={(e) => setManifestCarrier(e.target.value)}
+                        disabled={isSavingTracking}
+                        className="input-primary py-1.5 px-3 text-xs min-h-[38px] rounded-xl bg-white cursor-pointer"
+                      >
+                        {SHIPPING_CARRIERS.map((carrier) => (
+                          <option key={carrier} value={carrier}>
+                            {carrier === "Other"
+                              ? isVi
+                                ? "Khác (nhập tên hãng)"
+                                : "Other (custom carrier)"
+                              : carrier}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-bold text-ink">
+                        {isVi ? "Mã vận đơn (Tracking #) *" : "Tracking Number *"}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={manifestTrackingNumber}
+                        onChange={(e) => setManifestTrackingNumber(e.target.value)}
+                        disabled={isSavingTracking}
+                        placeholder="e.g. JD0146000037589012"
+                        className="input-primary py-1.5 px-3 text-xs min-h-[38px] rounded-xl bg-white font-mono"
+                      />
+                    </div>
+
+                    {manifestCarrier === "Other" && (
+                      <div className="flex flex-col gap-1 sm:col-span-2">
+                        <label className="text-[11px] font-bold text-ink">
+                          {isVi ? "Tên đơn vị vận chuyển *" : "Custom Carrier Name *"}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={manifestCustomCarrier}
+                          onChange={(e) => setManifestCustomCarrier(e.target.value)}
+                          disabled={isSavingTracking}
+                          placeholder={isVi ? "VD: SF Express, Kerry Express..." : "e.g. SF Express..."}
+                          className="input-primary py-1.5 px-3 text-xs min-h-[38px] rounded-xl bg-white"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex flex-col gap-1 sm:col-span-2">
+                      <label className="text-[11px] font-bold text-ink">
+                        {isVi ? "Link tra cứu trực tiếp (tùy chọn)" : "Direct Tracking URL (optional)"}
+                      </label>
+                      <input
+                        type="url"
+                        value={manifestTrackingUrl}
+                        onChange={(e) => setManifestTrackingUrl(e.target.value)}
+                        disabled={isSavingTracking}
+                        placeholder={
+                          isVi
+                            ? "Để trống để tự động tạo link theo đơn vị vận chuyển"
+                            : "Leave blank to auto-generate carrier link"
+                        }
+                        className="input-primary py-1.5 px-3 text-xs min-h-[38px] rounded-xl bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="text-[11px] text-text-secondary">
+                      {isVi
+                        ? "Hiển thị trực tiếp trên danh sách Đơn hàng của người mua."
+                        : "Visible immediately on the buyer's orders list."}
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={isSavingTracking}
+                      className="btn-primary rounded-full px-5 py-2 min-h-[38px] text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      {isSavingTracking ? (
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                      ) : manifestTrackingSaved ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {manifestTrackingSaved
+                          ? isVi
+                            ? "Đã lưu vận đơn"
+                            : "Tracking Saved"
+                          : isVi
+                          ? "Lưu Mã Vận đơn"
+                          : "Save Tracking"}
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {/* Buyer & Seller Contact Profiles */}
               <div className="grid grid-cols-2 gap-3.5 text-xs">
@@ -2389,6 +2804,17 @@ export default function AdminDashboard({
             );
           }
         }}
+      />
+
+      {/* Dispatch & Update Shipment Tracking Modal */}
+      <TrackingModal
+        order={trackingModalState?.order ?? null}
+        mode={trackingModalState?.mode ?? "edit"}
+        lang={lang}
+        isSubmitting={isSavingTracking}
+        onClose={() => setTrackingModalState(null)}
+        onSaveTracking={handleSaveTracking}
+        onSkipTrackingDispatch={handleSkipTrackingDispatch}
       />
 
       {/* 5. Role Switcher Widget */}

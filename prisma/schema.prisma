@@ -75,6 +75,10 @@ model Order {
   deliveryName          String?
   deliveryAddress       String?
   deliveryPhone         String?
+  trackingCarrier       String?     // Shipping carrier name (e.g. DHL Express, FedEx, UPS, USPS, EMS Vietnam)
+  trackingNumber        String?     // Carrier tracking code entered by Hub Admin once shipped
+  trackingUrl           String?     // Optional custom carrier tracking URL
+  shippedAt             DateTime?   // Timestamp when shipment left Saigon Hub / tracking was attached
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
   items                 OrderItem[]

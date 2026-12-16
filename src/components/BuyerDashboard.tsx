@@ -13,7 +13,9 @@ import RoleSwitcher from "./RoleSwitcher";
 import EmbeddedStripeCheckout from "./EmbeddedStripeCheckout";
 import UserProfileCard from "./UserProfileCard";
 import KialnaLogo from "./KialnaLogo";
+import CopyTrackingButton from "./CopyTrackingButton";
 import { formatProductWeight } from "@/lib/weight";
+import { getTrackingLink, hasTrackingInfo } from "@/lib/tracking";
 import LanguageToggle, {
   usePortalLanguage,
   translateCategory,
@@ -46,6 +48,10 @@ import {
   CreditCard,
   Scale,
   Play,
+  Truck,
+  PackageCheck,
+  ExternalLink,
+  RefreshCw,
 } from "lucide-react";
 
 interface BuyerDashboardProps {
@@ -664,15 +670,26 @@ export default function BuyerDashboard({
         {/* VIEW B: ORDER HISTORY */}
         {activeView === "orders" && (
           <div className="flex flex-col gap-6 animate-in fade-in duration-200">
-            <div className="border-b border-border-light dark:border-zinc-800 pb-4">
-              <h2 className="text-xl font-bold text-ink dark:text-white tracking-tight">
-                {isVi ? "Biên lai Đơn hàng của bạn" : "Your Order Receipts"}
-              </h2>
-              <p className="text-xs text-text-secondary dark:text-slate-300 mt-0.5">
-                {isVi
-                  ? "Lịch sử các đơn hàng và vận đơn quốc tế được gửi đi từ Saigon Hub."
-                  : "Past verified shipments and logistics manifests dispatched from Saigon Hub."}
-              </p>
+            <div className="border-b border-border-light dark:border-zinc-800 pb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-ink dark:text-white tracking-tight">
+                  {isVi ? "Biên lai Đơn hàng của bạn" : "Your Order Receipts"}
+                </h2>
+                <p className="text-xs text-text-secondary dark:text-slate-300 mt-0.5">
+                  {isVi
+                    ? "Lịch sử các đơn hàng và mã theo dõi vận đơn quốc tế được gửi đi từ Saigon Hub."
+                    : "Verified shipments, fulfillment progress, and carrier tracking from Saigon Hub."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadOrders}
+                disabled={isOrdersLoading}
+                className="btn-secondary dark:bg-zinc-900 dark:text-white dark:border-zinc-700 dark:hover:bg-zinc-800 rounded-full px-3.5 py-1.5 min-h-[36px] text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isOrdersLoading ? "animate-spin" : ""}`} />
+                <span>{isVi ? "Làm mới" : "Refresh"}</span>
+              </button>
             </div>
 
             {isOrdersLoading ? (
@@ -688,92 +705,185 @@ export default function BuyerDashboard({
               </div>
             ) : orders.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
-                {orders.map((o) => (
-                  <div
-                    key={o.id}
-                    className="card-product rounded-[24px] p-5 sm:p-6 flex flex-col gap-4 bg-white border border-border-light shadow-sm"
-                  >
-                    {/* Header */}
-                    <div className="flex justify-between items-start border-b border-border-light pb-3">
-                      <div className="flex flex-col gap-1">
-                        <span className="text-[10px] font-mono text-text-secondary font-semibold">
-                          {isVi ? "MÃ ĐƠN" : "ORDER"}: {o.id.substring(0, 8).toUpperCase()}...
-                        </span>
-                        <span className="text-[11px] text-text-secondary">
-                          {new Date(o.createdAt).toLocaleDateString(isVi ? "vi-VN" : "en-US", {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          })}
+                {orders.map((o) => {
+                  const orderHasTracking = hasTrackingInfo(o);
+                  const trackingLink = getTrackingLink(
+                    o.trackingCarrier,
+                    o.trackingNumber,
+                    o.trackingUrl
+                  );
+                  const isShippedOrDelivered =
+                    o.status === "Shipped" || o.status === "Delivered";
+                  const statusBadgeClass =
+                    o.status === "Delivered"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : o.status === "Shipped"
+                      ? "bg-sky-50 text-brand-primary-deep border-sky-200"
+                      : "bg-surface-soft text-ink border-border-light";
+
+                  return (
+                    <div
+                      key={o.id}
+                      className="card-product rounded-[24px] p-5 sm:p-6 flex flex-col gap-4 bg-white border border-border-light shadow-sm"
+                    >
+                      {/* Header */}
+                      <div className="flex justify-between items-start border-b border-border-light pb-3">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-[10px] font-mono text-text-secondary font-semibold">
+                            {isVi ? "MÃ ĐƠN" : "ORDER"}: {o.id.substring(0, 8).toUpperCase()}...
+                          </span>
+                          <span className="text-[11px] text-text-secondary">
+                            {new Date(o.createdAt).toLocaleDateString(isVi ? "vi-VN" : "en-US", {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[10px] font-bold px-3 py-1 rounded-full border uppercase tracking-wide ${statusBadgeClass}`}
+                        >
+                          {translateOrderStatus(o.status, lang)}
                         </span>
                       </div>
-                      <span className="text-[10px] font-bold px-3 py-1 rounded-full bg-surface-soft text-ink border border-border-light uppercase tracking-wide">
-                        {translateOrderStatus(o.status, lang)}
-                      </span>
-                    </div>
 
-                    {/* Items */}
-                    <div className="space-y-2.5">
-                      {o.items.map((item: any, idx: number) => (
-                        <div key={idx} className="flex gap-2 items-center text-xs justify-between">
-                          <span className="text-ink font-semibold line-clamp-1 flex-1">
-                            {translateProductName(item.product.name, lang)}
-                            <span className="text-text-secondary ml-1.5 font-bold">x{item.quantity}</span>
+                      {/* Shipment Tracking Card */}
+                      {orderHasTracking ? (
+                        <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5 sm:p-4 flex flex-col gap-2.5">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="h-7 w-7 rounded-xl bg-white border border-sky-200 text-brand-primary flex items-center justify-center shrink-0">
+                                {o.status === "Delivered" ? (
+                                  <PackageCheck className="h-4 w-4 text-emerald-600" />
+                                ) : (
+                                  <Truck className="h-4 w-4" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-brand-primary-deep block leading-tight">
+                                  {isVi ? "Theo dõi Vận đơn" : "Shipment Tracking"}
+                                </span>
+                                <span className="text-xs font-bold text-ink truncate block">
+                                  {o.trackingCarrier || (isVi ? "Hãng vận chuyển" : "Carrier")}
+                                </span>
+                              </div>
+                            </div>
+
+                            {o.shippedAt && (
+                              <span className="text-[10px] font-medium text-text-secondary shrink-0">
+                                {isVi ? "Ngày gửi:" : "Shipped:"}{" "}
+                                {new Date(o.shippedAt).toLocaleDateString(
+                                  isVi ? "vi-VN" : "en-US",
+                                  { month: "short", day: "numeric", year: "numeric" }
+                                )}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 bg-white rounded-xl border border-sky-200/80 px-3 py-2 flex-wrap">
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <span className="text-[10px] font-bold uppercase text-text-secondary shrink-0">
+                                {isVi ? "Mã vận đơn:" : "Tracking #:"}
+                              </span>
+                              <span className="font-mono text-xs font-bold text-ink truncate select-all">
+                                {o.trackingNumber || "—"}
+                              </span>
+                            </div>
+
+                            {o.trackingNumber && (
+                              <CopyTrackingButton value={o.trackingNumber} isVi={isVi} />
+                            )}
+                          </div>
+
+                          {trackingLink && (
+                            <a
+                              href={trackingLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-primary w-full py-2 px-4 min-h-[38px] text-xs font-bold rounded-full flex items-center justify-center gap-1.5"
+                            >
+                              <Truck className="h-3.5 w-3.5" />
+                              <span>
+                                {isVi ? "Theo dõi Kiện hàng" : "Track Package"}
+                              </span>
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      ) : isShippedOrDelivered ? (
+                        <div className="rounded-2xl border border-border-light bg-surface-soft/80 px-3.5 py-2.5 flex items-center gap-2 text-[11px] text-text-secondary">
+                          <Truck className="h-4 w-4 text-brand-primary shrink-0" />
+                          <span>
+                            {isVi
+                              ? "Đơn hàng đã xuất kho từ Saigon Hub. Mã vận đơn sẽ hiển thị tại đây ngay khi Hub cập nhật."
+                              : "Shipped from Saigon Hub. Carrier tracking details will appear here once updated."}
                           </span>
-                          <div className="flex flex-col items-end shrink-0">
-                            <span className="font-bold text-ink">
-                              ${((item.sellerPriceAtPurchase * item.quantity) / EXCHANGE_RATE).toFixed(2)} USD
+                        </div>
+                      ) : null}
+
+                      {/* Items */}
+                      <div className="space-y-2.5">
+                        {o.items.map((item: any, idx: number) => (
+                          <div key={idx} className="flex gap-2 items-center text-xs justify-between">
+                            <span className="text-ink font-semibold line-clamp-1 flex-1">
+                              {translateProductName(item.product.name, lang)}
+                              <span className="text-text-secondary ml-1.5 font-bold">x{item.quantity}</span>
                             </span>
-                            <span className="text-[10px] text-text-secondary leading-none">
-                              {(item.sellerPriceAtPurchase * item.quantity).toLocaleString()} VND
-                            </span>
+                            <div className="flex flex-col items-end shrink-0">
+                              <span className="font-bold text-ink">
+                                ${((item.sellerPriceAtPurchase * item.quantity) / EXCHANGE_RATE).toFixed(2)} USD
+                              </span>
+                              <span className="text-[10px] text-text-secondary leading-none">
+                                {(item.sellerPriceAtPurchase * item.quantity).toLocaleString()} VND
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Fees Breakdown */}
+                      <div className="bg-surface-soft p-3.5 rounded-2xl border border-border-light text-[11px] text-text-secondary flex flex-col gap-1.5">
+                        <div className="flex justify-between">
+                          <span>{isVi ? "Phí đóng gói:" : "Packaging Fee:"}</span>
+                          <span className="font-medium text-ink">
+                            ${(o.items.reduce((acc: number, item: any) => acc + item.packagingFeeAtPurchase * item.quantity, 0) / EXCHANGE_RATE).toFixed(2)} USD
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{isVi ? "Vận chuyển quốc tế:" : "International Shipping:"}</span>
+                          <span className="font-medium text-ink">
+                            ${(o.items.reduce((acc: number, item: any) => acc + item.shippingFeeAtPurchase * item.quantity, 0) / EXCHANGE_RATE).toFixed(2)} USD
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Paid Receipt Total */}
+                      <div className="flex justify-between items-baseline pt-2 border-t border-border-light">
+                        <span className="text-xs font-bold text-ink uppercase tracking-wider">
+                          {isVi ? "Tổng thanh toán" : "Total Paid"}
+                        </span>
+                        <div className="text-right">
+                          <span className="text-base font-bold text-brand-primary">
+                            ${o.totalPaid.toFixed(2)} USD
+                          </span>
+                          <div className="text-[10px] text-text-secondary leading-none mt-0.5">
+                            {(
+                              o.items.reduce(
+                                (acc: number, item: any) =>
+                                  acc +
+                                  (item.sellerPriceAtPurchase +
+                                    item.shippingFeeAtPurchase +
+                                    item.packagingFeeAtPurchase) *
+                                    item.quantity,
+                                0
+                              )
+                            ).toLocaleString()} VND
                           </div>
                         </div>
-                      ))}
-                    </div>
-
-                    {/* Fees Breakdown */}
-                    <div className="bg-surface-soft p-3.5 rounded-2xl border border-border-light text-[11px] text-text-secondary flex flex-col gap-1.5">
-                      <div className="flex justify-between">
-                        <span>{isVi ? "Phí đóng gói:" : "Packaging Fee:"}</span>
-                        <span className="font-medium text-ink">
-                          ${(o.items.reduce((acc: number, item: any) => acc + item.packagingFeeAtPurchase * item.quantity, 0) / EXCHANGE_RATE).toFixed(2)} USD
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>{isVi ? "Vận chuyển quốc tế:" : "International Shipping:"}</span>
-                        <span className="font-medium text-ink">
-                          ${(o.items.reduce((acc: number, item: any) => acc + item.shippingFeeAtPurchase * item.quantity, 0) / EXCHANGE_RATE).toFixed(2)} USD
-                        </span>
                       </div>
                     </div>
-
-                    {/* Paid Receipt Total */}
-                    <div className="flex justify-between items-baseline pt-2 border-t border-border-light">
-                      <span className="text-xs font-bold text-ink uppercase tracking-wider">
-                        {isVi ? "Tổng thanh toán" : "Total Paid"}
-                      </span>
-                      <div className="text-right">
-                        <span className="text-base font-bold text-brand-primary">
-                          ${o.totalPaid.toFixed(2)} USD
-                        </span>
-                        <div className="text-[10px] text-text-secondary leading-none mt-0.5">
-                          {(
-                            o.items.reduce(
-                              (acc: number, item: any) =>
-                                acc +
-                                (item.sellerPriceAtPurchase +
-                                  item.shippingFeeAtPurchase +
-                                  item.packagingFeeAtPurchase) *
-                                  item.quantity,
-                              0
-                            )
-                          ).toLocaleString()} VND
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="p-12 text-center flex flex-col items-center gap-3 bg-white border-2 border-dashed border-border-light rounded-[32px]">

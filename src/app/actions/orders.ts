@@ -1,6 +1,6 @@
 "use server";
 
-import prisma from "@/lib/db";
+import prisma, { ensureDbSchema } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { stripe } from "@/lib/stripe";
 import type Stripe from "stripe";
@@ -46,6 +46,7 @@ export async function cancelPendingOrder(orderId: string) {
   }
 
   try {
+    await ensureDbSchema();
     await prisma.order.deleteMany({
       where: {
         id: orderId,
@@ -68,6 +69,7 @@ export async function getBuyerOrders() {
   }
 
   try {
+    await ensureDbSchema();
     // Clean up abandoned unpaid checkout attempts older than 30 minutes
     await cleanupBuyerPendingOrders(user.id, undefined, 30 * 60 * 1000);
 
@@ -113,6 +115,7 @@ export async function createOrder(
   }
 
   try {
+    await ensureDbSchema();
     const result = await prisma.$transaction(async (tx) => {
       // 1. Fetch fees dynamically (shipping fee is rate per kg; packaging fee is per unit; service fee is per listing item)
       const fees = await tx.fee.findMany();
@@ -264,6 +267,7 @@ export async function createStripeCheckoutSession(
 
   let createdOrderId: string | null = null;
   try {
+    await ensureDbSchema();
     // Clean up any previous abandoned Pending Payment attempts before creating a new session
     await cleanupBuyerPendingOrders(user.id);
 
@@ -564,6 +568,7 @@ export async function createPaymentIntent(
 
   let createdOrderId: string | null = null;
   try {
+    await ensureDbSchema();
     // Clean up any previous abandoned Pending Payment attempts before creating a new PaymentIntent
     await cleanupBuyerPendingOrders(user.id);
 

@@ -5,6 +5,7 @@ import prisma, { ensureDbSchema } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { hashPassword } from "@/lib/auth-crypto";
 import { revalidatePath } from "next/cache";
+import { sanitizeTrackingUrl } from "@/lib/tracking";
 
 const ALLOWED_STATUSES = [
   "Ready for Pickup",
@@ -14,6 +15,8 @@ const ALLOWED_STATUSES = [
   "Shipped",
   "Delivered",
 ];
+
+const TRACKABLE_STATUSES = ["Shipped", "Delivered"];
 
 function isAuthorizedAdmin(role?: string) {
   return role === "admin" || role === "site_admin";
@@ -26,6 +29,7 @@ export async function getAdminOrders() {
   }
 
   try {
+    await ensureDbSchema();
     const orders = await prisma.order.findMany({
       where: {
         paymentStatus: "paid",
@@ -142,6 +146,7 @@ export async function updateOrderStatus(orderId: string, newStatus: string) {
   }
 
   try {
+    await ensureDbSchema();
     const existing = await prisma.order.findUnique({
       where: { id: orderId },
     });
@@ -152,7 +157,12 @@ export async function updateOrderStatus(orderId: string, newStatus: string) {
 
     const order = await prisma.order.update({
       where: { id: orderId },
-      data: { status: newStatus },
+      data: {
+        status: newStatus,
+        ...(newStatus === "Shipped" && !existing.shippedAt
+          ? { shippedAt: new Date() }
+          : {}),
+      },
     });
 
     revalidatePath("/");
@@ -160,6 +170,81 @@ export async function updateOrderStatus(orderId: string, newStatus: string) {
     return { success: true, order };
   } catch (error: any) {
     return { success: false, error: error.message || "Failed to update order status" };
+  }
+}
+
+export async function updateOrderTracking(
+  orderId: string,
+  data: {
+    trackingCarrier: string;
+    trackingNumber: string;
+    trackingUrl?: string;
+    markAsShipped?: boolean;
+  }
+) {
+  const user = await getCurrentUser();
+  if (!user || !isAuthorizedAdmin(user.role)) {
+    return { success: false, error: "Unauthorized. Must be a Hub Admin or Site Admin." };
+  }
+
+  const trackingCarrier = data.trackingCarrier?.trim() || "";
+  const trackingNumber = data.trackingNumber?.trim() || "";
+  const rawUrl = data.trackingUrl?.trim() || "";
+
+  if (!trackingCarrier) {
+    return { success: false, error: "Shipping carrier is required." };
+  }
+
+  if (!trackingNumber) {
+    return { success: false, error: "Tracking number is required." };
+  }
+
+  let normalizedUrl: string | null = null;
+  if (rawUrl) {
+    const safeUrl = sanitizeTrackingUrl(rawUrl);
+    if (!safeUrl) {
+      return {
+        success: false,
+        error: "Tracking URL must be a valid http:// or https:// web address.",
+      };
+    }
+    normalizedUrl = safeUrl;
+  }
+
+  try {
+    await ensureDbSchema();
+    const existing = await prisma.order.findUnique({
+      where: { id: orderId },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Order not found." };
+    }
+
+    const nextStatus = data.markAsShipped ? "Shipped" : existing.status;
+    if (!TRACKABLE_STATUSES.includes(nextStatus)) {
+      return {
+        success: false,
+        error: "Tracking information can only be added once an order is marked Shipped.",
+      };
+    }
+
+    const order = await prisma.order.update({
+      where: { id: orderId },
+      data: {
+        status: nextStatus,
+        trackingCarrier,
+        trackingNumber,
+        trackingUrl: normalizedUrl,
+        shippedAt: existing.shippedAt ?? new Date(),
+      },
+    });
+
+    revalidatePath("/");
+    revalidatePath("/seller");
+    return { success: true, order };
+  } catch (error: any) {
+    return { success: false, error: error.message || "Failed to update shipment tracking" };
   }
 }
 

@@ -299,6 +299,7 @@ export async function getSellerOrders() {
   }
 
   try {
+    await ensureDbSchema();
     const orderItems = await prisma.orderItem.findMany({
       where: {
         product: { sellerId: user.id },
@@ -328,6 +329,10 @@ export async function getSellerOrders() {
           payoutMethod: item.order.payoutMethod,
           payoutRef: item.order.payoutRef,
           payoutAt: item.order.payoutAt,
+          trackingCarrier: item.order.trackingCarrier,
+          trackingNumber: item.order.trackingNumber,
+          trackingUrl: item.order.trackingUrl,
+          shippedAt: item.order.shippedAt,
           totalPaid: item.order.totalPaid,
           createdAt: item.order.createdAt,
           buyerName: item.order.buyer.name,

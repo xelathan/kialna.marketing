@@ -55,6 +55,10 @@ const MIGRATION_STATEMENTS = [
   `ALTER TABLE "Order" ADD COLUMN "payoutMethod" TEXT`,
   `ALTER TABLE "Order" ADD COLUMN "payoutRef" TEXT`,
   `ALTER TABLE "Order" ADD COLUMN "payoutAt" DATETIME`,
+  `ALTER TABLE "Order" ADD COLUMN "trackingCarrier" TEXT`,
+  `ALTER TABLE "Order" ADD COLUMN "trackingNumber" TEXT`,
+  `ALTER TABLE "Order" ADD COLUMN "trackingUrl" TEXT`,
+  `ALTER TABLE "Order" ADD COLUMN "shippedAt" DATETIME`,
   `ALTER TABLE "OrderItem" ADD COLUMN "weightAtPurchase" REAL NOT NULL DEFAULT 0.5`,
   `ALTER TABLE "OrderItem" ADD COLUMN "serviceFeeAtPurchase" REAL NOT NULL DEFAULT 0`,
 ];

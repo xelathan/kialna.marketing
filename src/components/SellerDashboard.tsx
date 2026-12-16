@@ -8,6 +8,7 @@ import UserProfileCard from "./UserProfileCard";
 import KialnaLogo from "./KialnaLogo";
 import ConfirmDialog from "./ConfirmDialog";
 import { formatProductBasePrice, formatProductWeight } from "@/lib/weight";
+import { getTrackingLink, hasTrackingInfo } from "@/lib/tracking";
 import LanguageToggle, {
   usePortalLanguage,
   translateCategory,
@@ -38,6 +39,8 @@ import {
   Landmark,
   CheckCircle2,
   Clock,
+  Truck,
+  ExternalLink,
 } from "lucide-react";
 
 interface SellerDashboardProps {
@@ -641,6 +644,40 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
                           {sellerOrderTotalVND.toLocaleString()} VND
                         </span>
                       </div>
+
+                      {/* Shipment Tracking Pill (when Hub has added tracking) */}
+                      {hasTrackingInfo(o) && (
+                        <div className="p-3 rounded-2xl border border-sky-200 bg-sky-50/60 flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Truck className="h-4 w-4 text-brand-primary shrink-0" />
+                            <div className="min-w-0">
+                              <div className="font-bold text-ink truncate">
+                                {o.trackingCarrier || (isVi ? "Vận đơn" : "Carrier")}
+                              </div>
+                              <div className="font-mono text-[11px] text-text-secondary truncate select-all">
+                                {o.trackingNumber}
+                              </div>
+                            </div>
+                          </div>
+                          {getTrackingLink(o.trackingCarrier, o.trackingNumber, o.trackingUrl) && (
+                            <a
+                              href={
+                                getTrackingLink(
+                                  o.trackingCarrier,
+                                  o.trackingNumber,
+                                  o.trackingUrl
+                                ) || "#"
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-primary hover:underline shrink-0"
+                            >
+                              <span>{isVi ? "Tra cứu" : "Track"}</span>
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      )}
 
                       <div className="border-t border-border-light pt-3 flex flex-col gap-1.5 text-xs text-text-secondary bg-surface-soft/60 p-3 rounded-2xl">
                         <div className="flex items-center gap-2">
