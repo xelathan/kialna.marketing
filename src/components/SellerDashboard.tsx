@@ -462,12 +462,12 @@ export default function SellerDashboard({ initialProducts, initialOrders, curren
         {/* TAB 2: ORDERS */}
         {activeTab === "orders" && (
           <div className="flex flex-col gap-6 animate-in fade-in duration-200">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border-light pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border-light dark:border-zinc-800 pb-4">
               <div>
-                <h2 className="text-xl font-bold text-ink tracking-tight">
+                <h2 className="text-xl font-bold text-ink dark:text-white tracking-tight">
                   {isVi ? "Đơn hàng Quốc tế & Thanh toán từ Saigon Hub" : "Global Orders & Saigon Hub Payouts"}
                 </h2>
-                <p className="text-xs text-text-secondary mt-0.5">
+                <p className="text-xs text-text-secondary dark:text-slate-300 mt-0.5">
                   {isVi
                     ? "Đơn hàng từ khách Mỹ & quốc tế được kiểm định tại Saigon Hub và chuyển khoản VND qua VietQR."
                     : "Orders from U.S. & global buyers inspected at Saigon Hub and settled to your Vietnamese bank via VietQR."}

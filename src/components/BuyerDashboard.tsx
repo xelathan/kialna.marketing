@@ -102,6 +102,17 @@ export default function BuyerDashboard({
     setActiveMediaIndex(0);
   }, [selectedProduct?.id]);
 
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedProduct(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedProduct]);
+
   // Checkout State
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [checkoutName, setCheckoutName] = useState(currentUser.name || "");
@@ -630,11 +641,11 @@ export default function BuyerDashboard({
         {/* VIEW B: ORDER HISTORY */}
         {activeView === "orders" && (
           <div className="flex flex-col gap-6 animate-in fade-in duration-200">
-            <div className="border-b border-border-light pb-4">
-              <h2 className="text-xl font-bold text-ink tracking-tight">
+            <div className="border-b border-border-light dark:border-zinc-800 pb-4">
+              <h2 className="text-xl font-bold text-ink dark:text-white tracking-tight">
                 {isVi ? "Biên lai Đơn hàng của bạn" : "Your Order Receipts"}
               </h2>
-              <p className="text-xs text-text-secondary mt-0.5">
+              <p className="text-xs text-text-secondary dark:text-slate-300 mt-0.5">
                 {isVi
                   ? "Lịch sử các đơn hàng và vận đơn quốc tế được gửi đi từ Saigon Hub."
                   : "Past verified shipments and logistics manifests dispatched from Saigon Hub."}
@@ -642,7 +653,7 @@ export default function BuyerDashboard({
             </div>
 
             {isOrdersLoading ? (
-              <div className="flex flex-col items-center justify-center p-16 text-text-secondary gap-3">
+              <div className="flex flex-col items-center justify-center p-16 text-text-secondary dark:text-slate-300 gap-3">
                 <Loader2 className="h-8 w-8 animate-spin text-brand-primary" />
                 <span className="text-xs font-medium">
                   {isVi ? "Đang tải biên lai đơn hàng..." : "Fetching verified receipts..."}
@@ -854,9 +865,21 @@ export default function BuyerDashboard({
           role="dialog"
           aria-modal="true"
           aria-label={selectedProduct.name}
+          onClick={() => setSelectedProduct(null)}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[4px] flex items-end md:items-center justify-center p-0 md:p-6 animate-in fade-in duration-200"
         >
-          <div className="bg-white w-full max-w-md md:max-w-4xl rounded-t-[32px] md:rounded-[32px] max-h-[85vh] md:max-h-[90vh] overflow-hidden flex flex-col md:flex-row animate-in slide-in-from-bottom md:zoom-in-95 duration-300 relative shadow-2xl border border-border-light">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-md md:max-w-4xl rounded-t-[32px] md:rounded-[32px] max-h-[85vh] md:max-h-[90vh] overflow-hidden flex flex-col md:flex-row animate-in slide-in-from-bottom md:zoom-in-95 duration-300 relative shadow-2xl border border-border-light"
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedProduct(null)}
+              className="absolute top-4 right-4 z-20 p-2.5 bg-white/95 hover:bg-surface-soft text-ink rounded-full transition-all cursor-pointer shadow-md border border-border-light"
+              aria-label="Close details"
+            >
+              <X className="h-4 w-4" />
+            </button>
             
             {/* Header image/video gallery on Soft Surface */}
             {(() => {
@@ -899,13 +922,6 @@ export default function BuyerDashboard({
                         }}
                       />
                     )}
-                    <button
-                      onClick={() => setSelectedProduct(null)}
-                      className="absolute top-4 right-4 z-10 p-2.5 bg-white/90 hover:bg-white text-ink rounded-full transition-all cursor-pointer shadow-md border border-border-light"
-                      aria-label="Close details"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
                   </div>
 
                   {mediaItems.length > 1 && (
