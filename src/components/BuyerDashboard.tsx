@@ -39,6 +39,7 @@ import {
   Calculator,
   AlertCircle,
   Loader2,
+  ChevronLeft,
   ChevronRight,
   Sparkles,
   LogOut,
@@ -98,15 +99,37 @@ export default function BuyerDashboard({
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [detailQuantity, setDetailQuantity] = useState(1);
 
+  const getProductMediaItems = (product: any): Array<{ type: "image" | "video"; url: string }> => {
+    let parsedImages: string[] = [];
+    try {
+      const arr = JSON.parse(product?.images || "[]");
+      if (Array.isArray(arr)) {
+        parsedImages = arr.filter((u) => typeof u === "string" && u.trim() !== "");
+      }
+    } catch {}
+    if (parsedImages.length === 0) parsedImages = ["/file.svg"];
+    return [
+      ...parsedImages.map((url) => ({ type: "image" as const, url })),
+      ...(product?.video ? [{ type: "video" as const, url: product.video }] : []),
+    ];
+  };
+
   useEffect(() => {
     setActiveMediaIndex(0);
   }, [selectedProduct?.id]);
 
   useEffect(() => {
     if (!selectedProduct) return;
+    const totalMedia = getProductMediaItems(selectedProduct).length;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSelectedProduct(null);
+      } else if (totalMedia > 1 && e.key === "ArrowRight") {
+        e.preventDefault();
+        setActiveMediaIndex((prev) => (prev + 1) % totalMedia);
+      } else if (totalMedia > 1 && e.key === "ArrowLeft") {
+        e.preventDefault();
+        setActiveMediaIndex((prev) => (prev - 1 + totalMedia) % totalMedia);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -883,21 +906,13 @@ export default function BuyerDashboard({
             
             {/* Header image/video gallery on Soft Surface */}
             {(() => {
-              let parsedImages: string[] = [];
-              try {
-                const arr = JSON.parse(selectedProduct.images);
-                if (Array.isArray(arr)) {
-                  parsedImages = arr.filter((u) => typeof u === "string" && u.trim() !== "");
-                }
-              } catch {}
-              if (parsedImages.length === 0) parsedImages = ["/file.svg"];
-
-              const mediaItems: Array<{ type: "image" | "video"; url: string }> = [
-                ...parsedImages.map((url) => ({ type: "image" as const, url })),
-                ...(selectedProduct.video ? [{ type: "video" as const, url: selectedProduct.video }] : []),
-              ];
+              const mediaItems = getProductMediaItems(selectedProduct);
               const safeIndex = activeMediaIndex < mediaItems.length ? activeMediaIndex : 0;
               const activeItem = mediaItems[safeIndex];
+              const handlePrevMedia = () =>
+                setActiveMediaIndex((safeIndex - 1 + mediaItems.length) % mediaItems.length);
+              const handleNextMedia = () =>
+                setActiveMediaIndex((safeIndex + 1) % mediaItems.length);
 
               return (
                 <div className="relative md:w-1/2 bg-surface-soft shrink-0 flex flex-col min-h-0 overflow-hidden">
@@ -921,6 +936,30 @@ export default function BuyerDashboard({
                           e.currentTarget.src = "/file.svg";
                         }}
                       />
+                    )}
+
+                    {mediaItems.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handlePrevMedia}
+                          aria-label={isVi ? "Ảnh trước" : "Previous image"}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/90 hover:bg-white text-ink rounded-full shadow-md border border-border-light transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                        >
+                          <ChevronLeft className="h-5 w-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextMedia}
+                          aria-label={isVi ? "Ảnh tiếp theo" : "Next image"}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 bg-white/90 hover:bg-white text-ink rounded-full shadow-md border border-border-light transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                        >
+                          <ChevronRight className="h-5 w-5" />
+                        </button>
+                        <div className="absolute bottom-3 right-3 z-10 px-2.5 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-semibold backdrop-blur-xs pointer-events-none">
+                          {safeIndex + 1} / {mediaItems.length}
+                        </div>
+                      </>
                     )}
                   </div>
 
